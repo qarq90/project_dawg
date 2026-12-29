@@ -4,130 +4,56 @@ import styledGlobal from "@/styles/pages/global.module.css";
 import {useEffect, useState} from "react";
 import {SkeletonCard} from "@/components/ui/Skeleton";
 import {CardX} from "@/components/ui/CardX.jsx";
+import {LoadMore} from "@/components/ui/LoadMore.jsx";
+import {useColumns} from "@/lib/useColumns.js";
+import {fetchRawg} from "@/lib/rawg.js";
 
-const CardGridX = ({url}) => {
+const CardGridX = ({type}) => {
 
 	const [cards, setCards] = useState([])
-
-	const getGames = async () => {
-		try {
-			const res = await fetch(url)
-			const data = await res.json()
-			const tez = data.results[0]
-			setCards(data.results)
-		} catch (error) {
-			await getGames()
-		}
-	}
+	const [attempt, setAttempt] = useState(0)
+	const [failed, setFailed] = useState(false)
+	const columns = useColumns(cards)
 
 	useEffect(() => {
-		getGames().then(r => console.log("Games Fetched"));
-	}, []);
+		let ignore = false
+		setFailed(false)
 
+		fetchRawg(type)
+			.then((data) => !ignore && setCards(data.results))
+			.catch((error) => {
+				if (!ignore) {
+					console.error(error)
+					setFailed(true)
+				}
+			})
+
+		return () => {
+			ignore = true
+		}
+	}, [type, attempt])
 
 	return (
 		<>
 			<div className={styledGlobal.gamesGrid}>
-				<div className={styledGlobal.gamesColumn}>
-					{
-						cards.length !== 0 ?
-							<>
-								{
-									cards.map((card, index) => {
-										const image = card.background_image || card.image || card.image_background
-
-										return index % 4 === 0 ? (
-											<CardX
-												id={card.id}
-												key={index}
-												image={image}
-												slug={card.slug}
-												name={card.name}
-												items={card.games}
-												count={card.games_count}
-											/>
-										) : null;
-									})
-								}
-							</> : <SkeletonCard/>
-					}
-				</div>
-				<div className={styledGlobal.gamesColumn}>
-					{
-						cards.length !== 0 ?
-							<>
-								{
-									cards.map((card, index) => {
-										const image = card.background_image || card.image || card.image_background
-
-										return index % 4 === 1 ? (
-											<CardX
-												id={card.id}
-												key={index}
-												image={image}
-												slug={card.slug}
-												name={card.name}
-												items={card.games}
-												count={card.games_count}
-											/>
-										) : null;
-
-									})
-								}
-							</> : <SkeletonCard/>
-					}
-				</div>
-				<div className={styledGlobal.gamesColumn}>
-					{
-						cards.length !== 0 ?
-							<>
-								{
-									cards.map((card, index) => {
-										const image = card.background_image || card.image || card.image_background
-
-										return index % 4 === 2 ? (
-											<CardX
-												id={card.id}
-												key={index}
-												image={image}
-												slug={card.slug}
-												name={card.name}
-												items={card.games}
-												count={card.games_count}
-											/>
-										) : null;
-
-									})
-								}
-							</> : <SkeletonCard/>
-					}
-				</div>
-				<div className={styledGlobal.gamesColumn}>
-					{
-						cards.length !== 0 ?
-							<>
-								{
-									cards.map((card, index) => {
-										const image = card.background_image || card.image || card.image_background
-
-										return index % 4 === 3 ? (
-											<CardX
-												id={card.id}
-												key={index}
-												image={image}
-												slug={card.slug}
-												name={card.name}
-												items={card.games}
-												count={card.games_count}
-											/>
-										) : null;
-
-									})
-								}
-							</> : <SkeletonCard/>
-					}
-				</div>
+				{columns.map((columnCards, column) => (
+					<div key={column} className={styledGlobal.gamesColumn}>
+						{cards.length === 0 && !failed && <SkeletonCard/>}
+						{columnCards.map((card) => (
+							<CardX
+								key={card.id}
+								href={`/pages/browse/${type}/${card.id}`}
+								image={card.background_image || card.image || card.image_background}
+								name={card.name}
+								items={card.games}
+								count={card.games_count}
+							/>
+						))}
+					</div>
+				))}
 			</div>
+			{failed && <p>Could not load {type}.</p>}
+			{failed && <LoadMore label="Try Again" onClick={() => setAttempt((n) => n + 1)}/>}
 		</>
 	)
 }

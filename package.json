@@ -7,13 +7,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "db:setup": "node --env-file=.env scripts/db-setup.mjs"
   },
   "dependencies": {
-    "axios": "^1.7.2",
-    "js-cookie": "^3.0.5",
-    "mongoose": "^8.3.2",
-    "next": "14.2.2",
+    "@neondatabase/serverless": "^1.2.2",
+    "next": "^14.2.35",
     "primereact": "^10.6.3",
     "react": "^18",
     "react-dom": "^18",
@@ -22,6 +21,6 @@
   },
   "devDependencies": {
     "eslint": "^8",
-    "eslint-config-next": "14.2.2"
+    "eslint-config-next": "^14.2.35"
   }
 }

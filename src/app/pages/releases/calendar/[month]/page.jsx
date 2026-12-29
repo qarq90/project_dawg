@@ -2,58 +2,33 @@
 
 import s from "@/styles/pages/global.module.css"
 import Link from "next/link";
+import {notFound} from "next/navigation";
 import CardGrid from "@/components/ui/CardGrid.jsx";
-import {currentYear, getMonthDates, months} from "@/lib/helper.js";
-import useGameStore from "@/userStore/gameStore.js";
-import {useEffect} from "react";
+import {getMonthDates, months} from "@/lib/helper.js";
 
-export default function Calendar({params}) {
+export default function CalendarMonth({params}) {
 
-	const apiKey = process.env.NEXT_PUBLIC_RAWG_API_KEY;
+	const {month} = params
+	const year = new Date().getFullYear()
 
-	const getMonth = () => {
-		const now = new Date();
-		const date = now.toISOString().split('T')[0];
-		return date.split('-')[1]
+	if (!months.includes(month)) {
+		notFound()
 	}
-
-	const {
-		setGameId,
-		setGameTrailer,
-		setGameDetails, setGameName,
-		setGameDescription,
-		setGameScreenshots,
-		setGameReviews
-	} = useGameStore()
-
-	useEffect(() => {
-
-		setGameId(0)
-		setGameName(null)
-		setGameDetails(null)
-		setGameTrailer(null)
-		setGameDescription([])
-		setGameScreenshots(null)
-		setGameReviews(null)
-
-	}, [])
 
 	return (
 		<div className={s.container}>
-			<h1>Release calendar - {params.month} {currentYear}</h1>
+			<h1>Release calendar - {month} {year}</h1>
 			<div className={s.calendarLinks}>
 				{
-					months.map((month, index) => (
-						<Link className={s.calendarLink + ' ' + (params.month === month ? s.calendarLinkActive : '')}
-						      key={index} href={'/pages/releases/calendar/' + month}>
-							{month}
+					months.map((name) => (
+						<Link className={s.calendarLink + ' ' + (month === name ? s.calendarLinkActive : '')}
+						      key={name} href={'/pages/releases/calendar/' + name}>
+							{name}
 						</Link>
 					))
 				}
 			</div>
-			<CardGrid
-				url={`https://api.rawg.io/api/games?key=${apiKey}&dates=` + getMonthDates(params)}
-			/>
+			<CardGrid query={`dates=${getMonthDates(month, year)}`}/>
 		</div>
 	)
 }

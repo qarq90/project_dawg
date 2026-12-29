@@ -1,0 +1,100 @@
+/* Full width, below both the sidebar and the page content. */
+.footer {
+    grid-column: 1 / -1;
+    display: grid;
+    /* The equal outer columns keep the links centered. */
+    grid-template-columns: 1fr auto auto 1fr;
+    margin: 3rem 1.5rem 0;
+    font-size: 14px;
+}
+
+.brand {
+    grid-column: 2;
+    margin-right: 5rem;
+    padding-block: 40px;
+}
+
+.logo {
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 5px;
+}
+
+.brand p {
+    max-width: 14rem;
+    margin-top: 1rem;
+    line-height: 1.5;
+    color: hsla(0, 0%, 100%, .6);
+}
+
+.sections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem 5rem;
+    padding-block: 40px;
+}
+
+.sections h2 {
+    margin-bottom: 1rem;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.sections ul {
+    display: grid;
+    gap: 0.75rem 2.5rem;
+    list-style-type: none;
+}
+
+.sections .twoColumns {
+    grid-template-columns: repeat(2, auto);
+}
+
+.sections a,
+.credit a {
+    color: hsla(0, 0%, 100%, .6);
+    transition: color .3s ease;
+}
+
+.sections a:hover,
+.credit a:hover {
+    color: var(--main-color);
+}
+
+.credit {
+    grid-column: 1 / -1;
+    padding-bottom: 20px;
+    text-align: right;
+    color: hsla(0, 0%, 100%, .6);
+}
+
+.credit a {
+    border-bottom: 1px solid rgba(255, 255, 255, .4);
+}
+
+@media (max-width: 900px) {
+    .footer {
+        display: block;
+        margin-inline: 0;
+    }
+
+    .brand {
+        margin-right: 0;
+        padding-block: 1rem 2rem;
+    }
+
+    .brand p {
+        max-width: none;
+    }
+
+    .sections {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+        gap: 2rem 1.5rem;
+        padding-block: 0 2rem;
+    }
+
+    .sections .twoColumns {
+        grid-template-columns: 1fr;
+    }
+}

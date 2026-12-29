@@ -1,34 +1,20 @@
-import {NextResponse} from "next/server"
-import connect from "@/lib/connection.js"
-import Users from "@/models/User.js"
+import {fail, handler, ok} from '@/lib/api.js'
+import {createSession, publicUser, verifyPassword} from '@/lib/auth.js'
+import {sql} from '@/lib/db.js'
 
-export const POST = async (request) => {
-    try {
-        const {email_id, password} = await request.json()
+export const POST = handler(async ({email_id, password}) => {
+	if (typeof email_id !== 'string' || typeof password !== 'string') {
+		return fail('Email and password are required.')
+	}
 
-        await connect()
+	const [user] = await sql`
+		SELECT id, email, user_name, password_hash FROM users
+		WHERE email = ${email_id.trim().toLowerCase()}
+	`
+	if (!user || !(await verifyPassword(password, user.password_hash))) {
+		return fail('Incorrect email or password.', 401)
+	}
 
-        let result = await Users.findOne({
-            email_id: email_id,
-            password: password
-        })
-
-        if (result) {
-            return NextResponse.json({
-                message: 'Login Successful',
-                status: true,
-                result: result
-            })
-        } else {
-            return NextResponse.json({
-                message: 'Login Failed',
-                status: false,
-                result: result
-            })
-        }
-
-    } catch (error) {
-        console.log(error)
-        return NextResponse.json({message: 'Error connecting to Database: ' + error, result: false})
-    }
-}
+	await createSession(user.id)
+	return ok('Login Successful', publicUser(user))
+})

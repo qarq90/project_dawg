@@ -123,3 +123,9 @@
 .buttonFill:hover {
     background-color: #ccc;
 }
+
+@media (max-width: 900px) {
+    .authOverlay {
+        background-position-x: center;
+    }
+}

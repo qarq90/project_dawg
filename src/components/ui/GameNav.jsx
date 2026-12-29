@@ -4,15 +4,12 @@ import styledNav from '@/styles/ui/nav.module.css'
 import Link from "next/link";
 import {usePathname} from "next/navigation.js";
 import {gameTabs} from "@/lib/gameObj.js";
-import gameStore from "@/userStore/gameStore.js";
 
-export default function GameNav() {
+export default function GameNav({slug}) {
 
 	const currentPage = usePathname();
 
-	const {gameName} = gameStore();
-
-	const tabs = gameTabs(gameName);
+	const tabs = gameTabs(slug);
 
 	return (
 		<div className={styledNav.headerWrapper}>

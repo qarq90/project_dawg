@@ -1,106 +1,44 @@
 'use client'
 
 import styledAuth from '@/styles/auth/auth.module.css'
-import {useEffect, useRef, useState} from "react"
-import {useRouter} from "next/navigation.js"
+import Link from "next/link"
+import {useRef, useState} from "react"
 import {emailRegex, showCustomToast} from "@/lib/helper.js"
-import Cookies from "js-cookie"
+import {post} from "@/lib/post.js"
 import {Toast} from "primereact/toast"
-import useUserStore from "@/userStore/userStore.js";
 
 const Page = () => {
 
-	const router = useRouter()
-
 	const toastRef = useRef()
 
-	const {userEmail, userPassword, setUserEmail, setUserPassword} = useUserStore()
-
-	const [email, setEmail] = useState(userEmail)
-	const [password, setPassword] = useState(userPassword)
-
-	useEffect(() => {
-
-		const storageUserID = Cookies.get("storageUserID") || ""
-
-		if (storageUserID === "") {
-
-			router.push("/auth/login")
-
-		}
-
-	}, [])
+	const [email, setEmail] = useState("")
+	const [password, setPassword] = useState("")
+	const [isSubmitting, setIsSubmitting] = useState(false)
 
 	async function loginHandler(e) {
 
 		e.preventDefault()
 
 		if (email === "" || password === "") {
-			showCustomToast(
-				"error",
-				"Empty Fields",
-				"Please fill in all required fields.",
-				"Please fill in all required fields.",
-				toastRef,
-				2000
-			)
+			showCustomToast("error", "Please fill in all required fields.", toastRef)
 			return
 		}
 
 		if (!emailRegex.test(email)) {
-			showCustomToast(
-				"error",
-				"Invalid Email Format",
-				"Please enter a valid email address.",
-				"Valid email address format is yourname@example.com.",
-				toastRef,
-				2000
-			)
+			showCustomToast("error", "Valid email address format is yourname@example.com.", toastRef)
 			return
 		}
 
-		const request = {
-			email_id: email,
-			password: password,
+		setIsSubmitting(true)
+		const data = await post(`/api/auth/post/login`, {email_id: email, password: password})
+
+		if (data.status) {
+			// Full page load, so cached "please log in" redirects are not reused.
+			window.location.assign("/")
+		} else {
+			setIsSubmitting(false)
+			showCustomToast("error", data.message, toastRef)
 		}
-
-		try {
-
-			const response = await fetch(`/api/auth/post/login`, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify(request),
-			})
-
-			const data = await response.json()
-
-			if (data.status) {
-
-				setUserEmail(data.result.email_id)
-				setUserPassword(data.result.password)
-
-				const userId = data.result._id
-				Cookies.set("storageUserID", userId, {expires: 7})
-
-				router.push("/")
-
-			} else {
-				showCustomToast(
-					"error",
-					"Incorrect Credentials",
-					"Email and Password are Incorrect.",
-					"Email and Password are Incorrect.",
-					toastRef,
-					2000
-				)
-			}
-
-		} catch (error) {
-			console.log(error)
-		}
-
 	}
 
 	return (
@@ -109,7 +47,7 @@ const Page = () => {
 			</div>
 			<div className={styledAuth.authFormDiv}>
 				<h2 className={styledAuth.authHeading}>Log in</h2>
-				<form id="login-form" method="post">
+				<form id="login-form" method="post" noValidate onSubmit={loginHandler}>
 					<div className={styledAuth.inputOne}>
 						<input
 							className={styledAuth.inputField}
@@ -130,17 +68,16 @@ const Page = () => {
 					</div>
 					<button
 						className={styledAuth.button + ' ' + styledAuth.buttonFill + ' ' + styledAuth.buttonMedium}
-						onClick={loginHandler}
+						type="submit"
+						disabled={isSubmitting}
 					>
 						Log in
 					</button>
 				</form>
 				<div className={styledAuth.pageAdditional}>
-					<a
-						href="/auth/signup"
-						rel="nofollow">
+					<Link href="/auth/signup">
 						Don&#39;t have an account? Sign up.
-					</a>
+					</Link>
 				</div>
 			</div>
 			<Toast ref={toastRef} position="top-right"/>

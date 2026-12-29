@@ -1,7 +1,7 @@
 import React from 'react';
 import styledGlobal from "@/styles/pages/global.module.css";
 
-export function LoadMore(props) {
+export function LoadMore({onClick, label = "Load More", disabled = false}) {
 	const createRipple = (event) => {
 
 		const button = event.currentTarget;
@@ -26,12 +26,13 @@ export function LoadMore(props) {
 		<div className={styledGlobal.bottomContainer}>
 			<button
 				className={styledGlobal.loadMore}
+				disabled={disabled}
 				onClick={(event) => {
 					createRipple(event);
-					props.onClick(event);
+					onClick(event);
 				}}
 			>
-				Load More
+				{label}
 			</button>
 		</div>
 	);

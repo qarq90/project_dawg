@@ -28,6 +28,7 @@
 .searchArea {
     position: relative;
     width: 900px;
+    max-width: 50vw;
 }
 
 .searchArea input:focus {
@@ -100,4 +101,61 @@
 
 .authBtnGroup .currentLink {
     border-bottom: 2px solid white;
+}
+
+.menuButton {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .headerWrapper {
+        grid-column: auto;
+        padding: 1rem 0;
+    }
+
+    .headerItem {
+        height: auto;
+        margin-right: 0;
+    }
+
+    .authBtnGroup {
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
+        font-size: 14px;
+    }
+
+    .topNav {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    /* The search bar gets its own row under the logo and account links. */
+    .searchItem {
+        order: 1;
+        width: 100%;
+    }
+
+    .searchArea {
+        width: 100%;
+        max-width: none;
+    }
+
+    .searchArea input {
+        font-size: 16px;
+    }
+
+    .menuButton {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        margin: 0 0.5rem 0 -0.75rem;
+        border: none;
+        background: none;
+        color: var(--main-color);
+        font-size: 20px;
+        cursor: pointer;
+    }
 }

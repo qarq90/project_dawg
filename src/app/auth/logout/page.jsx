@@ -1,15 +1,21 @@
 "use client"
-import React, {useEffect} from 'react'
-import Cookies from "js-cookie";
-import {useRouter} from "next/navigation";
+import {useEffect, useState} from 'react'
+import {post} from "@/lib/post.js";
 
 const Page = () => {
-    const router = useRouter()
-    const storageUserID = Cookies.get("storageUserID") || ""
-    if (storageUserID) {
-        Cookies.remove("storageUserID")
-    }
-    router.push("/auth/login")
+
+    const [error, setError] = useState('')
+
+    useEffect(() => {
+        post('/api/auth/post/logout').then((data) => {
+            if (data.status) {
+                // Full page load, so nothing of this user stays in memory.
+                window.location.assign('/auth/login')
+            } else {
+                setError(data.message)
+            }
+        })
+    }, [])
 
     return (
         <div style={{
@@ -20,7 +26,7 @@ const Page = () => {
             fontSize: '1.5rem',
             fontWeight: 'bold',
         }}>
-            Logging Out...
+            {error || 'Logging Out...'}
         </div>
     )
 }

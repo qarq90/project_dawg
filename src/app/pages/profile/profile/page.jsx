@@ -3,147 +3,59 @@
 import {useEffect, useRef, useState} from "react";
 import styledGlobal from "@/styles/pages/global.module.css";
 import styledProfile from "@/styles/pages/profile.module.css";
-import {useRouter} from "next/navigation.js";
 import {Toast} from "primereact/toast";
-import {showCustomToast} from "@/lib/helper.js";
+import {initials, showCustomToast} from "@/lib/helper.js";
 import ProfileNav from "@/components/ui/ProfileNav.jsx";
-import Cookies from "js-cookie";
+import {post} from "@/lib/post.js";
 import {FaKey, FaMailBulk, FaUser} from "react-icons/fa";
 import useUserStore from "@/userStore/userStore.js";
 
 export default function ProfilePage() {
 
-	const router = useRouter();
 	const toastRef = useRef();
 
-	const {userEmail, userPassword, userName, setUserEmail, setUserPassword, setUserName} = useUserStore()
+	const {userEmail, userName, setUser} = useUserStore()
 
 	const [inputUsername, setInputUsername] = useState(userName);
-	const [inputPassword, setInputPassword] = useState(userPassword);
+	const [inputPassword, setInputPassword] = useState("");
 
-	const [showPassword, setShowPassword] = useState(false);
-
-	const topUserName = userName;
-
+	// The user may still be loading when this page opens.
 	useEffect(() => {
-		const autoLogin = async () => {
-
-			const storageUserID = Cookies.get("storageUserID") || "";
-
-			if (storageUserID === "") {
-
-				router.push("/auth/login");
-
-			} else {
-
-				const request = {
-					_id: storageUserID,
-				};
-
-				try {
-					const response = await fetch(`/api/auth/post/fetchUser`, {
-						method: "POST",
-						headers: {
-							"Content-Type": "application/json",
-						},
-						body: JSON.stringify(request),
-					});
-
-					const data = await response.json();
-
-					if (data.status) {
-						setUserEmail(data.result.email_id);
-						setUserPassword(data.result.password);
-						setUserName(data.result.user_name);
-						setInputUsername(data.result.user_name);
-						setInputPassword(data.result.password);
-					}
-				} catch (error) {
-					console.log(error);
-				}
-			}
-		};
-
-		autoLogin();
-
-	}, []);
+		setInputUsername(userName);
+	}, [userName]);
 
 	const editHandler = async (e) => {
 
 		e.preventDefault();
 
-		if (inputPassword === "" || inputUsername === "") {
-
-			showCustomToast(
-				"error",
-				"Empty Fields",
-				"Please fill in all required fields.",
-				"Please fill in all required fields.",
-				toastRef,
-				2000
-			);
+		if (inputUsername.trim() === "") {
+			showCustomToast("error", "Please enter a username.", toastRef);
 			return;
 		}
 
-		const request = {
-			email_id: userEmail,
+		const data = await post(`/api/pages/post/profile/update`, {
 			password: inputPassword,
 			user_name: inputUsername,
-		};
+		});
 
-		try {
-			const response = await fetch(`/api/pages/post/profile/update`, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify(request),
-			});
-
-			const data = await response.json();
-
-			if (data.status) {
-
-				showCustomToast(
-					"success",
-					"Account Updated",
-					"Account Details Updated Successfully.",
-					"Account Details Updated Successfully.",
-					toastRef,
-					2000
-				);
-
-				setUserName(inputUsername);
-				setUserPassword(inputPassword);
-
-			} else {
-
-				showCustomToast(
-					"failed",
-					"Failed",
-					data.message,
-					data.message,
-					toastRef,
-					2000
-				);
-
-			}
-		} catch (error) {
-			console.log(error);
+		if (data.status) {
+			setUser(data.result);
+			setInputPassword("");
 		}
+		showCustomToast(data.status ? "success" : "error", data.message, toastRef);
 	};
 
 	return (
 		<div className={styledGlobal.container}>
 			<h1>
-				{topUserName}
+				{userName}
 				<p className={styledProfile.userNameAccordian}>
-					{userName.charAt(0).toUpperCase() + userName.charAt(1).toUpperCase()}
+					{initials(userName)}
 				</p>
 			</h1>
 			<ProfileNav/>
 			<div className={styledProfile.formContainer}>
-				<form action="">
+				<form onSubmit={editHandler}>
 					<p className={styledProfile.formLabel}><FaMailBulk/> Email</p>
 					<input
 						className={styledProfile.formInput}
@@ -158,13 +70,13 @@ export default function ProfilePage() {
 						type="text"
 						onChange={(e) => setInputUsername(e.target.value)}
 					/>
-					<p className={styledProfile.formLabel}><FaKey/> Password</p>
+					<p className={styledProfile.formLabel}><FaKey/> New Password</p>
 					<input
-						onFocus={() => setShowPassword(true)}
-						onBlur={() => setShowPassword(false)}
 						className={styledProfile.formInput}
-						value={showPassword ? inputPassword : '**************'}
-						type="text"
+						value={inputPassword}
+						type="password"
+						autoComplete="new-password"
+						placeholder="Leave empty to keep your current password"
 						onChange={(e) => setInputPassword(e.target.value)}
 					/>
 					<button
@@ -175,7 +87,7 @@ export default function ProfilePage() {
 							" " +
 							styledProfile.buttonMedium
 						}
-						onClick={editHandler}
+						type="submit"
 					>
 						Save Changes
 					</button>

@@ -1,20 +1,39 @@
-import create from 'zustand';
+import {useEffect} from 'react';
+import {create} from 'zustand';
+import {fetchRawg} from '@/lib/rawg.js';
 
-const useGameStore = create((set) => ({
-	gameId: 0,
-	gameDetails: null,
-	gameTrailer: null,
-	gameDescription: [],
-	gameScreenshots: null,
-	gameReviews: null,
-	gameName: null,
-	setGameId: (gameId) => set(() => ({gameId})),
-	setGameDetails: (gameDetails) => set(() => ({gameDetails})),
-	setGameTrailer: (gameTrailer) => set(() => ({gameTrailer})),
-	setGameDescription: (gameDescription) => set(() => ({gameDescription})),
-	setGameScreenshots: (gameScreenshots) => set(() => ({gameScreenshots})),
-	setGameReviews: (gameReviews) => set(() => ({gameReviews})),
-	setGameName: (gameName) => set(() => ({gameName})),
+// Holds the game being viewed so its tabs share one request.
+const useGameStore = create((set, get) => ({
+	slug: null,
+	details: null,
+	failed: false,
+	loadGame: async (slug) => {
+		if (get().slug === slug && !get().failed) {
+			return;
+		}
+		set({slug, details: null, failed: false});
+		try {
+			const details = await fetchRawg(`games/${slug}`);
+			// Ignore the response if another game was opened meanwhile.
+			if (get().slug === slug) {
+				set({details});
+			}
+		} catch (error) {
+			console.error(error);
+			if (get().slug === slug) {
+				set({failed: true});
+			}
+		}
+	},
 }));
 
-export default useGameStore;
+export function useGame(slug) {
+	const {slug: loadedSlug, details, failed, loadGame} = useGameStore();
+
+	useEffect(() => {
+		loadGame(slug);
+	}, [slug, loadGame]);
+
+	const isCurrent = loadedSlug === slug;
+	return {game: isCurrent ? details : null, failed: isCurrent && failed};
+}

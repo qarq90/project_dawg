@@ -1,64 +1,42 @@
 'use client'
 
 import styledDetails from "@/styles/pages/gameDetails.module.css";
-import {useEffect} from "react";
-import GameNav from "@/components/ui/GameNav.jsx";
-import Link from "next/link";
+import {useEffect, useState} from "react";
 import {imageCaptions} from "@/lib/gameObj.js";
-import useGameStore from "@/userStore/gameStore.js";
+import {GameError, GameHeader} from "@/components/ui/GameHeader.jsx";
+import {useGame} from "@/userStore/gameStore.js";
+import {fetchRawg} from "@/lib/rawg.js";
 import {SkeletonBanner, SkeletonGameNav, SkeletonGridImage, SkeletonTitle} from "@/components/ui/Skeleton.jsx";
 
-export default function ScreenShot() {
+export default function ScreenShot({params}) {
 
-	const {
-		gameId,
-		gameDetails,
-		gameScreenshots,
-		setGameDetails,
-		setGameScreenshots,
-	} = useGameStore();
+	const {game: gameDetails, failed} = useGame(params.slug)
+	const [screenshots, setScreenshots] = useState(null)
+	const gameId = gameDetails?.id
 
 	useEffect(() => {
-
-		const apiKey = process.env.NEXT_PUBLIC_RAWG_API_KEY;
-
-		if (!gameDetails) {
-			async function fetchGameDetails() {
-				try {
-					const response = await fetch(`https://api.rawg.io/api/games/${gameId}?key=${apiKey}`);
-					if (!response.ok) {
-						throw new Error('Failed to fetch game details');
-					}
-					const data = await response.json();
-					setGameDetails(data);
-				} catch (error) {
-					console.error('Error fetching game details:', error);
-				}
-			}
-
-			fetchGameDetails();
+		if (!gameId) {
+			return
 		}
-
-		if (!gameScreenshots) {
-			async function fetchGameScreenshots() {
-				try {
-					const response = await fetch(`https://api.rawg.io/api/games/${gameId}/screenshots?key=${apiKey}`)
-					if (!response.ok) {
-						throw new Error('Failed to fetch game screenshots');
-					}
-					const data = await response.json();
-					setGameScreenshots(data);
-				} catch (error) {
-					console.error('Error fetching game screenshots:', error);
+		let ignore = false
+		fetchRawg(`games/${gameId}/screenshots`)
+			.then((data) => !ignore && setScreenshots(data.results))
+			.catch((error) => {
+				console.error(error)
+				if (!ignore) {
+					setScreenshots([])
 				}
-			}
-
-			fetchGameScreenshots();
+			})
+		return () => {
+			ignore = true
 		}
-	}, [gameId, gameDetails, gameScreenshots, setGameDetails, setGameScreenshots]);
+	}, [gameId])
 
-	const isFetching = gameDetails === null || gameScreenshots === null;
-	const noImages = !isFetching && (!gameScreenshots || gameScreenshots.results.length === 0);
+	if (failed) {
+		return <GameError/>
+	}
+
+	const isFetching = gameDetails === null || screenshots === null
 
 	return (
 		<>
@@ -69,19 +47,7 @@ export default function ScreenShot() {
 					<SkeletonBanner/>
 					<SkeletonGridImage />
 				</div> :
-				<>
-					<div
-						style={{
-							backgroundImage: `url(${gameDetails?.background_image})`,
-						}}
-						className={styledDetails.gameDetailsContainer}
-					>
-					</div>
-					<div className={styledDetails.container}>
-						<Link href={gameDetails.website}
-						      target='_blank'
-						      className={styledDetails.gameTitle}>{gameDetails.name}</Link>
-						<GameNav/>
+				<GameHeader game={gameDetails} slug={params.slug}>
 						<div className={styledDetails.gameDescription}>
 							<div className={styledDetails.screenshotContainer}>
 								{
@@ -94,19 +60,18 @@ export default function ScreenShot() {
 								}
 							</div>
 							<div className={styledDetails.screenshotGrid}>
-								{noImages ?
+								{screenshots.length === 0 ?
 									<p>No images yet</p> :
-									gameScreenshots.results.map((screenshot, index) => (
+									screenshots.map((screenshot, index) => (
 										<div className={styledDetails.gridContainer} key={index}>
-											<img src={screenshot.image} alt={`Screenshot ${index}`}/>
+											<img src={screenshot.image} alt={`Screenshot ${index + 1}`}/>
 											<h3>{imageCaptions[index % imageCaptions.length]}</h3>
 										</div>
 									))
 								}
 							</div>
 						</div>
-					</div>
-				</>
+				</GameHeader>
 			}
 		</>
 	)

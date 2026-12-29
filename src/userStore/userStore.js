@@ -1,13 +1,12 @@
-import create from 'zustand';
+import {create} from 'zustand';
 
 const useUserStore = create((set) => ({
 	userEmail: "",
-	userPassword: "",
 	userName: "",
-	setUserEmail: (userEmail) => set(() => ({userEmail})),
-	setUserPassword: (userPassword) => set(() => ({userPassword})),
-	setUserName: (userName) => set(() => ({userName})),
-}))
-;
+	setUser: (user) => set({
+		userEmail: user?.email_id ?? "",
+		userName: user?.user_name ?? "",
+	}),
+}));
 
 export default useUserStore;

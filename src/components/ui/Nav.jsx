@@ -1,36 +1,37 @@
 import styledNav from '@/styles/ui/nav.module.css'
 import Link from "next/link";
-import {usePathname, useRouter} from "next/navigation.js";
+import {useRouter} from "next/navigation";
 import {useState} from "react";
+import {FaBars} from "react-icons/fa";
+import {initials} from "@/lib/helper.js";
 import useUserStore from "@/userStore/userStore.js";
-import useGameStore from "@/userStore/gameStore.js";
 
-const Nav = () => {
+const Nav = ({onOpenMenu}) => {
 
 	const router = useRouter();
 
-	const pathname = usePathname()
-	const isAuth = pathname.includes("/auth/")
-
 	const [searchedGame, setSearchedGame] = useState('')
 
-	const {userName} = useUserStore()
-	const {setGameName} = useGameStore()
+	const {userEmail, userName} = useUserStore()
 
 	const handleKeyDown = (event) => {
-		if (event.key === "Enter") {
-			let tag = searchedGame.toLowerCase().replace(/\s+/g, '-');
-			setGameName(tag)
-			router.push(`/search/${tag}`)
+		const search = searchedGame.trim()
+		if (event.key === "Enter" && search) {
+			router.push(`/search/${encodeURIComponent(search)}`)
 		}
 	}
 
 	return (
-		<div className={styledNav.headerWrapper}>
+		<div className={`${styledNav.headerWrapper} ${styledNav.topNav}`}>
 			<div className={styledNav.headerItem}>
+				{onOpenMenu &&
+					<button className={styledNav.menuButton} onClick={onOpenMenu} aria-label="Open menu">
+						<FaBars/>
+					</button>
+				}
 				<Link href="/"><h1>DAWG</h1></Link>
 			</div>
-			<div className={styledNav.headerItem}>
+			<div className={`${styledNav.headerItem} ${styledNav.searchItem}`}>
 				<div className={styledNav.searchArea}>
 					<input
 						type="search"
@@ -44,21 +45,19 @@ const Nav = () => {
 			<div className={styledNav.headerItem}>
 				<div className={styledNav.authBtnGroup}>
 					{
-						isAuth ?
-							<>
-								<Link href='/auth/login'>LOGIN</Link>
-								<Link href='/auth/signup'>SIGN UP</Link>
-							</> :
+						userEmail ?
 							<>
 								<Link
 									className={styledNav.userNameAccordian}
 									href='/pages/profile/profile'
 								>
-									<p>
-										{userName.charAt(0).toUpperCase() + userName.charAt(1).toUpperCase()}
-									</p>
+									<p>{initials(userName)}</p>
 								</Link>
 								<Link href='/auth/logout'>LOG OUT</Link>
+							</> :
+							<>
+								<Link href='/auth/login'>LOGIN</Link>
+								<Link href='/auth/signup'>SIGN UP</Link>
 							</>
 					}
 				</div>
