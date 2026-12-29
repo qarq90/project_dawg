@@ -52,7 +52,7 @@ export const sidebarTop = [
 		path: '/pages/top/year',
 	},
 	{
-		label: 'Popular in 2023',
+		label: 'Popular last year',
 		icon: <BarChartIcon/>,
 		path: '/pages/top/popular',
 	},

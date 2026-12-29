@@ -1,7 +1,7 @@
 'use client'
 
 import styledCard from "@/styles/ui/card.module.css"
-import {useRef, useState} from "react";
+import {Fragment, useRef, useState} from "react";
 import Link from "next/link";
 import {WindowsIcon} from "../../../public/icon/WindowsIcon";
 import {PlaystationIcon} from "../../../public/icon/PlaystationIcon";
@@ -10,303 +10,67 @@ import {AndroidIcon} from "../../../public/icon/AndroidIcon";
 import {NintendoIcon} from "../../../public/icon/NintendoIcon";
 import {AppleIcon} from "../../../public/icon/AppleIcon";
 import {Toast} from "primereact/toast";
-import {showCustomToast} from "@/lib/helper.js";
-import {usePathname} from "next/navigation";
-import useUserStore from "@/userStore/userStore.js";
+import {formatDate, formatNumber, showCustomToast} from "@/lib/helper.js";
+import {post} from "@/lib/post.js";
+import {useRouter} from "next/navigation";
 
-export const Card = (props) => {
+// `list` and `onRemoved` are only set on the profile pages, where the card
+// can be removed from that list.
+export const Card = ({game, list, onRemoved}) => {
 
 	const toastRef = useRef();
-
-	const {
-		genres,
-		platforms,
-		gameName,
-		link,
-		rat,
-		ratTop,
-		releaseDate,
-		likes,
-		image,
-		slug,
-		id,
-		setTabItems
-	} = props
-
-	const pathname = usePathname()
+	const router = useRouter()
 
 	const [fullCard, setFullCard] = useState(false)
 
-	const tag = slug
+	const {
+		id,
+		slug,
+		name: gameName,
+		genres,
+		parent_platforms: platforms,
+		background_image: image,
+		ratings_count: likes,
+		rating: rat,
+		rating_top: ratTop,
+	} = game
 
-	const {userEmail} = useUserStore()
+	async function addTo(endpoint, listName) {
+		const data = await post(`/api/game/post/${endpoint}`, {game_id: id, game_name: slug})
+		showCustomToast(
+			data.status ? "success" : "error",
+			data.status ? `${gameName} added to ${listName}` : data.message,
+			toastRef
+		)
+	}
 
-	function getRemoveFromValue() {
-		const currentPath = pathname;
-
-		switch (currentPath) {
-			case '/pages/profile/liked':
-				return 'liked_games';
-			case '/pages/profile/owned':
-				return 'owned_games';
-			case '/pages/profile/wishlist':
-				return 'wishlisted_games';
-			default:
-				return '';
+	async function removeHandler() {
+		const data = await post(`/api/pages/post/profile/removeGame`, {game_id: id, removeFrom: list})
+		if (data.status) {
+			onRemoved(game)
+		} else {
+			showCustomToast("error", data.message, toastRef)
 		}
 	}
 
-	async function gameLikeHandler(e) {
-		e.preventDefault()
-
-		const request = {
-			email_id: userEmail,
-			game_id: id.toString(),
-			game_name: slug,
-		};
-
-		try {
-			const response = await fetch(`/api/game/post/liked`, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify(request),
-			});
-
-			const data = await response.json();
-
-			if (data.status) {
-				showCustomToast(
-					"success",
-					`Game Liked`,
-					"Please fill in all required fields.",
-					`${gameName} Added to Liked Games`,
-					toastRef,
-					2000
-				);
-			} else {
-				showCustomToast(
-					"failed",
-					`Task Failed`,
-					"Please fill in all required fields.",
-					`${gameName} Failed to add`,
-					toastRef,
-					2000
-				);
-			}
-
-		} catch (error) {
-			console.log(error);
+	function openGame(event) {
+		// Links and buttons inside the card do their own thing.
+		if (!event.target.closest("a, button")) {
+			router.push(`/game/${slug}`)
 		}
-
-	}
-
-	async function gameWishlistHandler(e) {
-		e.preventDefault()
-
-		const request = {
-			email_id: userEmail,
-			game_id: id.toString(),
-			game_name: slug,
-		};
-
-		try {
-			const response = await fetch(`/api/game/post/wishlist`, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify(request),
-			});
-
-			const data = await response.json();
-
-			if (data.status) {
-				showCustomToast(
-					"success",
-					`Game Wishlisted`,
-					"Please fill in all required fields.",
-					`${gameName} Added to Wishlist`,
-					toastRef,
-					2000
-				);
-			} else {
-				showCustomToast(
-					"failed",
-					`Task Failed`,
-					"Please fill in all required fields.",
-					`${gameName} Failed to wishlist`,
-					toastRef,
-					2000
-				);
-			}
-
-		} catch (error) {
-			console.log(error);
-		}
-
-	}
-
-	async function gameOwnedHandler(e) {
-		e.preventDefault()
-
-		const request = {
-			email_id: userEmail,
-			game_id: id.toString(),
-			game_name: slug,
-		};
-
-		try {
-			const response = await fetch(`/api/game/post/owned`, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify(request),
-			});
-
-			const data = await response.json();
-
-			if (data.status) {
-				showCustomToast(
-					"success",
-					`Success`,
-					"Please fill in all required fields.",
-					`${gameName} Added to Owned Games`,
-					toastRef,
-					2000
-				);
-			} else {
-				showCustomToast(
-					"failed",
-					`Task Failed`,
-					"Please fill in all required fields.",
-					`${gameName} Failed to add`,
-					toastRef,
-					2000
-				);
-			}
-
-		} catch (error) {
-			console.log(error);
-		}
-
-	}
-
-	async function gameRemoveHandler(e) {
-		e.preventDefault()
-
-		const request = {
-			email_id: userEmail,
-			game_id: id.toString(),
-			removeFrom: getRemoveFromValue()
-		};
-
-		try {
-			const response = await fetch(`/api/pages/post/profile/removeGame`, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify(request),
-			});
-
-			const data = await response.json();
-
-			if (data.status) {
-				switch (request.removeFrom) {
-					case 'wishlisted_games':
-						showCustomToast(
-							"success",
-							`Success`,
-							"Please fill in all required fields.",
-							`${gameName} Removed from to Wishlist Games`,
-							toastRef,
-							2000
-						);
-						break
-					case 'owned_games':
-						showCustomToast(
-							"success",
-							`Success`,
-							"Please fill in all required fields.",
-							`${gameName} Removed from to Owned Games`,
-							toastRef,
-							2000
-						);
-						break
-					case 'liked_games':
-						showCustomToast(
-							"success",
-							`Success`,
-							"Please fill in all required fields.",
-							`${gameName} Removed from to Liked Games`,
-							toastRef,
-							2000
-						);
-						break
-				}
-
-				setTabItems(prev => {
-					console.log("PREV:", prev)
-					return prev.filter(item => item.id !== id)
-				})
-			} else {
-				showCustomToast(
-					"failed",
-					`Task Failed`,
-					"Please fill in all required fields.",
-					`Failed to remove ${gameName} `,
-					toastRef,
-					2000
-				);
-			}
-
-		} catch (error) {
-			console.log(error);
-		}
-	}
-
-	function formatNumber(number) {
-		let numberString = number.toString();
-		let parts = numberString.split(".");
-		parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-		return parts.join(".");
-	}
-
-	function handleRipple(event) {
-		const button = event.currentTarget;
-		const circle = document.createElement("span");
-		const diameter = Math.max(button.clientWidth, button.clientHeight);
-		const radius = diameter / 2;
-
-		circle.style.width = circle.style.height = `${diameter}px`;
-		circle.style.left = `${event.clientX - button.offsetLeft - radius}px`;
-		circle.style.top = `${event.clientY - button.offsetTop - radius}px`;
-		circle.classList.add(styledCard.ripple);
-
-		const ripple = button.getElementsByClassName(styledCard.ripple)[0];
-
-		if (ripple) {
-			ripple.remove();
-		}
-
-		button.appendChild(circle);
 	}
 
 	return (
 		<>
-			<Link
-				href={`/game/${tag}`}
+			<div
 				className={styledCard.card}
 				onMouseEnter={() => setFullCard(true)}
 				onMouseLeave={() => setFullCard(false)}
-				onClick={handleRipple}
+				onClick={openGame}
 			>
 				<div className={styledCard.cardTop}>
 					<div className={styledCard.cardImg}>
-						<img width={300} height={160} src={image} alt=""/>
+						{image && <img width={300} height={160} src={image} alt=""/>}
 					</div>
 				</div>
 				<div className={styledCard.cardBottom}>
@@ -346,10 +110,10 @@ export const Card = (props) => {
 						})}
 					</div>
 					<div className={styledCard.cardText}>
-						<Link href={`/game/about/${tag}`}>{gameName}</Link>
+						<Link href={`/game/${slug}`}>{gameName}</Link>
 					</div>
 					<div className={styledCard.btnGroup}>
-						<button onClick={gameOwnedHandler}>
+						<button title="Add to owned games" onClick={() => addTo("owned", "owned games")}>
 							<svg
 								className="SVGInline-svg game-card-button__icon-svg game-card-button__icon_12-svg game-card-button__icon_with-offset-svg"
 								xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="12" height="12">
@@ -360,14 +124,14 @@ export const Card = (props) => {
 							</svg>
 							{formatNumber(likes)}
 						</button>
-						<button style={{opacity: fullCard ? 1 : 0}} onClick={gameWishlistHandler}>
+						<button style={{opacity: fullCard ? 1 : 0}} title="Add to wishlist" onClick={() => addTo("wishlist", "wishlist")}>
 							<svg className="SVGInline-svg game-card-button__icon-svg game-card-button__icon_20-svg"
 							     xmlns="http://www.w3.org/2000/svg" width="24" height="18" viewBox="0 0 30 30">
 								<path fill="#FFF"
 								      d="M25.5 9.846h-4.746a5.87 5.87 0 00.837-.657 3.027 3.027 0 000-4.32c-1.175-1.158-3.223-1.159-4.4 0-.649.639-2.375 3.24-2.137 4.977h-.108c.237-1.738-1.488-4.339-2.138-4.978-1.176-1.158-3.224-1.157-4.4 0a3.028 3.028 0 000 4.321c.205.203.498.429.838.657H4.5A1.487 1.487 0 003 11.314v3.672c0 .405.336.734.75.734h.75v8.812c.004.813.675 1.47 1.5 1.468h18a1.487 1.487 0 001.5-1.468V15.72h.75c.414 0 .75-.329.75-.734v-3.672a1.487 1.487 0 00-1.5-1.468zM9.472 5.904a1.61 1.61 0 011.138-.464c.427 0 .83.164 1.135.464 1.011.995 2.016 3.54 1.667 3.893 0 0-.064.048-.278.048-1.036 0-3.015-1.054-3.662-1.691a1.578 1.578 0 010-2.25zm4.778 18.628H6V15.72h8.25v8.812zm0-10.28H4.5v-2.938h9.75v2.938zm4.005-8.348c.609-.598 1.665-.597 2.273 0a1.578 1.578 0 010 2.25c-.647.637-2.626 1.692-3.662 1.692-.214 0-.278-.047-.279-.049-.348-.354.657-2.898 1.668-3.893zM24 24.532h-8.25V15.72H24v8.812zm1.5-10.28h-9.75v-2.938h9.75v2.938z"></path>
 							</svg>
 						</button>
-						<button style={{opacity: fullCard ? 1 : 0}} onClick={gameLikeHandler}>
+						<button style={{opacity: fullCard ? 1 : 0}} title="Add to liked games" onClick={() => addTo("liked", "liked games")}>
 							<svg className="SVGInline-svg game-card-button__icon-svg game-card-button__icon_20-svg"
 							     xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30" width="15" height="15">
 								<path
@@ -375,55 +139,44 @@ export const Card = (props) => {
 									fill="#FFFFFF"/>
 							</svg>
 						</button>
-						{pathname.startsWith('/pages/profile/') ?
-							<button style={{opacity: fullCard ? 1 : 0}} onClick={gameRemoveHandler}>
+						{list ?
+							<button style={{opacity: fullCard ? 1 : 0}} title="Remove from this list" onClick={removeHandler}>
 								<svg className="SVGInline-svg game-card-button__icon-svg game-card-button__icon_20-svg"
 								     xmlns="http://www.w3.org/2000/svg" viewBox="0 0 25 25" width="15" height="15">
 									<path
 										d="M10 2L9 3L4 3L4 5L20 5L20 3L15 3L14 2L10 2 z M 5 7L5 20C5 21.1 5.9 22 7 22L17 22C18.1 22 19 21.1 19 20L19 7L5 7 z M 9.4101562 10L12 12.589844L14.589844 10L16 11.410156L13.410156 14L16 16.589844L14.589844 18L12 15.410156L9.4101562 18L8 16.589844L10.589844 14L8 11.410156L9.4101562 10 z"
 										fill="#FFFFFF"/>
 								</svg>
-							</button> : <></>
+							</button> : null
 						}
 					</div>
 					<div className={styledCard.hoveredCard + ' ' + (fullCard ? styledCard.isHovered : '')}>
 						<div className={styledCard.hoveredCardItem}
 						     style={{borderBottom: '1px solid rgba(255, 255, 255, 0.1)'}}>
 							<div className={styledCard.hoveredCardItemTitle}>Release date:</div>
-							<div>{releaseDate}</div>
+							<div>{formatDate(game.released)}</div>
 						</div>
 						<div className={styledCard.hoveredCardItem}
 						     style={{borderBottom: '1px solid rgba(255, 255, 255, 0.1)'}}>
 							<div className={styledCard.hoveredCardItemTitle}>Genres:</div>
 							<div>
 								{
-									genres?.map((genre, index) => {
-										if (index === genres.length - 1) {
-											return (
-												<Link key={`platform_${index}`} href={"/genres/" + genre.slug}>
-													{genre.name}
-												</Link>
-											)
-										}
-										return (
-											<>
-												<Link key={`platform_${index}`} href={"/genres/" + genre.slug}>
-													{genre.name}
-												</Link>,
-												&nbsp;
-											</>
-										)
-									})
+									genres?.map((genre, index) => (
+										<Fragment key={genre.id}>
+											{index > 0 && ', '}
+											<Link href={`/pages/browse/genres/${genre.id}`}>{genre.name}</Link>
+										</Fragment>
+									))
 								}
 							</div>
 						</div>
 						<div className={styledCard.hoveredCardItem}>
 							<div className={styledCard.hoveredCardItemTitle}>Rating:</div>
-							<div>{`${rat} / ${ratTop}`}</div>
+							<div>{rat ? `${rat} / ${ratTop}` : '-'}</div>
 						</div>
 					</div>
 				</div>
-			</Link>
+			</div>
 			<Toast ref={toastRef} position="top-right"/>
 		</>
 	)

@@ -1,40 +1,26 @@
-import {NextResponse} from "next/server"
-import connect from "@/lib/connection.js"
-import Users from "@/models/User.js"
+import {cleanText, fail, ok, userHandler} from '@/lib/api.js'
+import {destroyOtherSessions, hashPassword} from '@/lib/auth.js'
+import {sql} from '@/lib/db.js'
 
-export const POST = async (request) => {
-    try {
-        const {email_id, password, user_name} = await request.json()
+// An empty password means "keep the current one".
+export const POST = userHandler(async ({password, user_name}, user) => {
+	const userName = cleanText(user_name, 50)
+	if (!userName) {
+		return fail('Please enter a username of up to 50 characters.')
+	}
+	if (password && (typeof password !== 'string' || password.length > 200)) {
+		return fail('Please enter a password of up to 200 characters.')
+	}
 
-        await connect()
+	if (password) {
+		await sql`
+			UPDATE users SET user_name = ${userName}, password_hash = ${await hashPassword(password)}
+			WHERE id = ${user.id}
+		`
+		await destroyOtherSessions(user.id)
+	} else {
+		await sql`UPDATE users SET user_name = ${userName} WHERE id = ${user.id}`
+	}
 
-        let result = await Users.updateOne(
-            {
-                email_id: email_id,
-            }, {
-                email_id: email_id,
-                password: password,
-                user_name: user_name,
-            }
-        )
-
-        if (result) {
-            return NextResponse.json({
-                message: 'Account Updated Successfully',
-                status: true,
-                result: result
-            })
-        } else {
-            return NextResponse.json({
-                message: 'Failed to update Account',
-                status: false,
-                result: result
-            })
-        }
-
-    } catch
-        (error) {
-        console.log(error)
-        return NextResponse.json({message: 'Error connecting to Database: ' + error, result: false})
-    }
-}
+	return ok('Account Updated Successfully', {email_id: user.email, user_name: userName})
+})

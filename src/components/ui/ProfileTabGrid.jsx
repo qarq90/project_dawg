@@ -2,176 +2,89 @@
 
 import styledGlobal from "@/styles/pages/global.module.css";
 import styledProfile from '@/styles/pages/profile.module.css'
-import {useEffect, useState} from "react";
-import Cookies from "js-cookie";
-import {useRouter} from "next/navigation";
+import {useEffect, useRef, useState} from "react";
+import {Toast} from "primereact/toast";
 import ProfileNav from "@/components/ui/ProfileNav.jsx";
 import {Card} from "@/components/ui/Card.jsx";
 import {SkeletonCard} from "@/components/ui/Skeleton.jsx";
-import {formatDate} from "@/lib/helper.js";
 import ErrorCard from "@/components/ui/ErrorCard.jsx";
+import {initials, showCustomToast} from "@/lib/helper.js";
+import {post} from "@/lib/post.js";
+import {useColumns} from "@/lib/useColumns.js";
+import {fetchRawg} from "@/lib/rawg.js";
 import useUserStore from "@/userStore/userStore.js";
+
+const listNames = {
+	'/api/pages/post/profile/liked': 'liked_games',
+	'/api/pages/post/profile/owned': 'owned_games',
+	'/api/pages/post/profile/wishlist': 'wishlisted_games',
+}
 
 export default function ProfileTabGrid({url, type}) {
 
-	const router = useRouter();
+	const toastRef = useRef()
 
-	const {userEmail, userName, setUserEmail, setUserName} = useUserStore()
+	const {userName} = useUserStore()
 
-	const [tabItems, setTabItems] = useState([]);
+	const [games, setGames] = useState([]);
+	const [error, setError] = useState('');
 	const [isFetching, setIsFetching] = useState(true);
+	const columns = useColumns(games);
 
 	useEffect(() => {
-		const autoLogin = async () => {
+		let ignore = false
 
-			const storageUserID = Cookies.get("storageUserID") || ""
-
-			if (storageUserID === "") {
-
-				router.push("/auth/login")
-
-			} else {
-
-				const request = {
-					_id: storageUserID,
-				}
-
-				try {
-					const response = await fetch(`/api/auth/post/fetchUser`, {
-						method: "POST",
-						headers: {
-							"Content-Type": "application/json",
-						},
-						body: JSON.stringify(request),
-					})
-
-					const data = await response.json()
-
-					if (data.status) {
-						setUserName(data.result.user_name)
-						setUserEmail(data.result.email_id)
-					}
-
-				} catch (error) {
-					console.log(error)
-				}
+		async function loadGames() {
+			const data = await post(url)
+			if (!data.status) {
+				return {games: [], error: data.message}
 			}
+
+			const results = await Promise.allSettled(
+				data.result.map((game) => fetchRawg(`games/${game.game_id}`))
+			)
+			const loaded = results.filter((r) => r.status === 'fulfilled').map((r) => r.value)
+			const missing = results.length - loaded.length
+			return {games: loaded, error: missing ? `${missing} of your games could not be loaded.` : ''}
 		}
 
-		autoLogin().then(() => fetchWishlistGames())
-
-		const fetchWishlistGames = async () => {
-
-			try {
-				const request = {
-					email_id: userEmail,
-				}
-				console.log("URL", url, userEmail)
-				const response = await fetch(url, {
-					method: "POST",
-					headers: {
-						"Content-Type": "application/json",
-					},
-					body: JSON.stringify(request),
-				})
-
-				const data = await response.json()
-
-				if (data.result.length > 0) {
-
-					const fetchTabItemPromise = data.result.map(async (game) => {
-
-						const game_id = game.game_id;
-
-						try {
-							const response = await fetch(
-								`https://api.rawg.io/api/games/${game_id}?key=9560492cd5c24a7cbe8ae7e99bb58971`
-							);
-
-							if (!response.ok) {
-								throw new Error('Failed to fetch game details');
-							}
-
-							return await response.json();
-						} catch (error) {
-							console.error('Error fetching game details:', error);
-							return null;
-						}
-
-					});
-
-					const fetchedGames = await Promise.all(fetchTabItemPromise);
-
-					setTabItems((prevState) => {
-
-						const filteredGames = [...prevState, ...fetchedGames];
-
-						const uniqueGameIds = new Set();
-
-						try {
-							return filteredGames.filter((game) => {
-								if (!uniqueGameIds?.has(game?.id)) {
-									uniqueGameIds.add(game.id);
-									return true;
-								}
-								return false;
-							});
-						} catch (error) {
-							router.reload()
-						}
-					});
-				}
+		loadGames().then((loaded) => {
+			if (!ignore) {
+				setGames(loaded.games)
+				setError(loaded.error)
 				setIsFetching(false)
-			} catch (error) {
-				console.error('Error fetching wishlist games:', error);
 			}
+		})
+
+		return () => {
+			ignore = true
 		}
-	}, [userEmail])
+	}, [url])
+
+	function onRemoved(removed) {
+		setGames((previous) => previous.filter((game) => game.id !== removed.id))
+		showCustomToast("success", `${removed.name} removed from ${type}`, toastRef)
+	}
 
 	return (
 		<div className={styledGlobal.container}>
 			<h1>{userName}
-				<p
-					className={styledProfile.userNameAccordian}>{userName.charAt(0).toUpperCase() + userName.charAt(1).toUpperCase()}
-				</p>
+				<p className={styledProfile.userNameAccordian}>{initials(userName)}</p>
 			</h1>
 			<ProfileNav/>
+			{error && <p>{error}</p>}
 			<div className={styledGlobal.gamesGrid}>
-				{
-					[0, 1, 2, 3].map((a) => (
-						<div key={a} className={styledGlobal.gamesColumn}>
-							{
-								tabItems?.length !== 0 ?
-									<>
-										{
-											tabItems?.map((card, index) => {
-												return index % 4 === a ? (
-													<Card
-														setTabItems={setTabItems}
-														id={card.id}
-														slug={card.slug}
-														key={index}
-														gameName={card.name}
-														genres={card.genres}
-														likes={card.ratings_count}
-														image={card.background_image}
-														platforms={card.parent_platforms}
-														releaseDate={formatDate(card.released) || '-'}
-														rat={card.rating}
-														ratTop={card.rating_top}
-													/>
-												) : null;
-											})
-										}
-									</> : (isFetching ? <SkeletonCard/> : null)
-							}
-						</div>
-					))
-				}
+				{columns.map((columnGames, column) => (
+					<div key={column} className={styledGlobal.gamesColumn}>
+						{isFetching && <SkeletonCard/>}
+						{columnGames.map((game) => (
+							<Card key={game.id} game={game} list={listNames[url]} onRemoved={onRemoved}/>
+						))}
+					</div>
+				))}
 			</div>
-			{
-				!isFetching && tabItems?.length === 0 && <ErrorCard type={type}/>
-			}
+			{!isFetching && !error && games.length === 0 && <ErrorCard type={type}/>}
+			<Toast ref={toastRef} position="top-right"/>
 		</div>
 	);
 }

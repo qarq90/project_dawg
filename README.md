@@ -1,6 +1,6 @@
 # Dawg: A Dynamic Gaming Hub
 
-Welcome to Dawg, your ultimate destination for everything gaming-related. Built with Next.js and MongoDB, Dawg offers a seamless experience for gamers of all levels.
+Welcome to Dawg, your ultimate destination for everything gaming-related. Built with Next.js and [Neon](https://neon.tech) (serverless Postgres), Dawg offers a seamless experience for gamers of all levels.
 
 ## Features
 
@@ -17,10 +17,11 @@ To get started with Dawg, follow these steps:
 
 1. Clone this repository.
 2. Install dependencies by running `npm install`.
-3. Set up your MongoDB database.
-4. Configure your environment variables.
-5. Run the development server using `npm run dev`.
-6. Start exploring Dawg and enhancing your gaming experience!
+3. Create a project in the [Neon console](https://console.neon.tech) and copy its connection string.
+4. Copy `.env.example` to `.env` and fill in `DATABASE_URL` and `NEXT_PUBLIC_RAWG_API_KEY`.
+5. Create the database tables with `npm run db:setup` (safe to run again).
+6. Run the development server using `npm run dev`.
+7. Start exploring Dawg and enhancing your gaming experience!
 
 ## Contributing
 

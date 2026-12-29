@@ -1,6 +1,5 @@
 .card {
-    margin: 1rem 1rem 1rem 0;
-    width: 17.328rem;
+    margin: 0.75rem 1.5rem 0.75rem 0;
     cursor: pointer;
     background-color: var(--comp-bg-a);
     border-radius: 12px;
@@ -22,7 +21,7 @@
 
 .cardImg {
     width: 100%;
-    height: 10rem;
+    aspect-ratio: 16 / 9;
 }
 
 .cardImg > img {
@@ -132,17 +131,53 @@
     color: #797979;
 }
 
-.ripple {
-    position: absolute;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.25);
-    transform: scale(0);
-    animation: ripple 0.6s linear;
+@media (max-width: 900px) {
+    .card {
+        margin-right: 0;
+    }
 }
 
-@keyframes ripple {
-    to {
-        transform: scale(4);
-        opacity: 0;
+/* Touch screens have no hover, so always show the wishlist and like buttons. */
+@media (hover: none) {
+    .btnGroup button {
+        min-width: 44px;
+        min-height: 36px !important;
+        opacity: 1 !important;
+    }
+}
+
+/* Phones: compact cards, two per row. */
+@media (max-width: 600px) {
+    .card {
+        margin-block: 0.3125rem;
+    }
+
+    .cardBottom {
+        padding: 0.75rem;
+    }
+
+    .cardText {
+        font-size: 1rem;
+        line-height: 1.25rem;
+        overflow-wrap: anywhere;
+    }
+
+    .btnGroup {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .btnGroup button {
+        flex: 1 1 auto;
+        gap: 6px;
+        min-width: 34px;
+        padding: 0 4px;
+    }
+
+    .hoveredCardItem {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        padding-block: 8px;
     }
 }

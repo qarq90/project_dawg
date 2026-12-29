@@ -2,45 +2,18 @@
 
 import styledDetails from "@/styles/pages/gameDetails.module.css";
 import {ControllerIcon} from "../../../../../public/icon/ControllerIcon.jsx";
-import {useEffect} from "react";
-import GameNav from "@/components/ui/GameNav.jsx";
-import Link from "next/link";
-import {WindowsIcon} from "../../../../../public/icon/WindowsIcon.jsx";
-import {AppleIcon} from "../../../../../public/icon/AppleIcon.jsx";
-import useGameStore from "@/userStore/gameStore.js";
+import {GameError, GameHeader} from "@/components/ui/GameHeader.jsx";
+import {useGame} from "@/userStore/gameStore.js";
 import {SkeletonGameNav, SkeletonGridFour, SkeletonGridOne, SkeletonTitle} from "@/components/ui/Skeleton.jsx";
 import {PCIcon} from "../../../../../public/icon/PCIcon.jsx";
 
-export default function Requirements() {
+export default function Requirements({params}) {
 
-	const {gameId, gameName, gameDetails, setGameDetails} = useGameStore();
+	const {game: gameDetails, failed} = useGame(params.slug)
 
-	useEffect(() => {
-
-		const apiKey = process.env.NEXT_PUBLIC_RAWG_API_KEY;
-
-		if (!gameId) {
-			console.error('No game ID found in the Zustand store');
-			return;
-		}
-
-		if (!gameDetails) {
-			async function fetchGameDetails() {
-				try {
-					const response = await fetch(`https://api.rawg.io/api/games/${gameId}?key=${apiKey}`);
-					if (!response.ok) {
-						throw new Error('Failed to fetch game details');
-					}
-					const data = await response.json();
-					setGameDetails(data);
-				} catch (error) {
-					console.error('Error fetching game details:', error);
-				}
-			}
-
-			fetchGameDetails();
-		}
-	}, [gameId, gameDetails, setGameDetails]);
+	if (failed) {
+		return <GameError/>
+	}
 
 	if (gameDetails === null) {
 		return (
@@ -54,25 +27,13 @@ export default function Requirements() {
 	}
 
 	return (
-		<>
-			<div
-				style={{
-					backgroundImage: `url(${gameDetails?.background_image})`,
-				}}
-				className={styledDetails.gameDetailsContainer}
-			>
-			</div>
-			<div className={styledDetails.container}>
-				<Link href={gameDetails.website}
-				      target='_blank'
-				      className={styledDetails.gameTitle}>{gameDetails.name}</Link>
-				<GameNav/>
+		<GameHeader game={gameDetails} slug={params.slug}>
 				<div className={styledDetails.gameDetails}>
 					<div className={styledDetails.gameDescription}>
 						<div>
 							<h3><ControllerIcon/> Platforms</h3>
 							<div className={styledDetails.attributeValue}>
-								{gameDetails.parent_platforms.map(platform => (
+								{gameDetails.parent_platforms?.map(platform => (
 									<span key={platform.platform.id}>{platform.platform.name}</span>
 								))}
 							</div>
@@ -81,8 +42,8 @@ export default function Requirements() {
 							<h3><PCIcon/> PC Requirements</h3>
 							<div className={styledDetails.attributeValue}>
 				                <span>
-				                  <a href={`https://www.pcgamebenchmark.com/${gameName}-system-requirements`}
-				                     target='_blank'>
+				                  <a href={`https://www.pcgamebenchmark.com/${gameDetails.slug}-system-requirements`}
+				                     target='_blank' rel="noopener noreferrer">
 				                    See PC Requirements
 				                  </a>
 				                </span>
@@ -90,7 +51,6 @@ export default function Requirements() {
 						</div>
 					</div>
 				</div>
-			</div>
-		</>
+		</GameHeader>
 	)
 }

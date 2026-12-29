@@ -1,11 +1,12 @@
 'use client'
 
 import styledAuth from '@/styles/auth/auth.module.css'
-import {useRouter} from "next/navigation.js"
+import Link from "next/link"
+import {useRouter} from "next/navigation"
 import {emailRegex, showCustomToast} from "@/lib/helper.js"
 import {useRef, useState} from "react"
 import {Toast} from "primereact/toast"
-import useUserStore from "@/userStore/userStore.js";
+import {post} from "@/lib/post.js"
 
 const Page = () => {
 
@@ -13,76 +14,37 @@ const Page = () => {
 
 	const toastRef = useRef()
 
-	const {userEmail, userPassword, userName, setUserEmail, setUserPassword, setUserName} = useUserStore()
-
-	const [username, setUsername] = useState(userName)
-	const [email, setEmail] = useState(userEmail)
-	const [password, setPassword] = useState(userPassword)
+	const [username, setUsername] = useState("")
+	const [email, setEmail] = useState("")
+	const [password, setPassword] = useState("")
+	const [isSubmitting, setIsSubmitting] = useState(false)
 
 	async function signupHandler(e) {
 
 		e.preventDefault()
 
 		if (email === "" || password === "" || username === "") {
-			showCustomToast(
-				"error",
-				"Empty Fields",
-				"Please fill in all required fields.",
-				"Please fill in all required fields.",
-				toastRef,
-				2000
-			)
+			showCustomToast("error", "Please fill in all required fields.", toastRef)
 			return
 		}
 
 		if (!emailRegex.test(email)) {
-			showCustomToast(
-				"error",
-				"Invalid Email Format",
-				"Please enter a valid email address.",
-				"Valid email address format is yourname@example.com.",
-				toastRef,
-				2000
-			)
+			showCustomToast("error", "Valid email address format is yourname@example.com.", toastRef)
 			return
 		}
 
-		const request = {
+		setIsSubmitting(true)
+		const data = await post(`/api/auth/post/signup`, {
 			email_id: email,
 			password: password,
 			user_name: username,
-		}
+		})
 
-		try {
-			const response = await fetch(`/api/auth/post/signup`, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify(request),
-			})
-
-			const data = await response.json()
-
-			if (data.status) {
-
-				router.push("/auth/login")
-
-				console.log("acc created")
-
-			} else {
-				showCustomToast(
-					"error",
-					"Account Exists",
-					"You already have an account with this email address.",
-					"You already have an account with this email address.",
-					toastRef,
-					2000
-				)
-			}
-
-		} catch (error) {
-			console.log(error)
+		if (data.status) {
+			router.push("/auth/login")
+		} else {
+			setIsSubmitting(false)
+			showCustomToast("error", data.message, toastRef)
 		}
 	}
 
@@ -92,11 +54,12 @@ const Page = () => {
 			</div>
 			<div className={styledAuth.authFormDiv}>
 				<h2 className={styledAuth.authHeading}>Sign up</h2>
-				<form id="signup-form" method="post">
+				<form id="signup-form" method="post" noValidate onSubmit={signupHandler}>
 					<div className={styledAuth.inputOne}>
 						<input
 							className={styledAuth.inputField}
-							type="username"
+							type="text"
+							maxLength={50}
 							placeholder="Username"
 							name="username"
 							onChange={(e) => setUsername(e.target.value)}
@@ -122,17 +85,16 @@ const Page = () => {
 					</div>
 					<button
 						className={styledAuth.button + ' ' + styledAuth.buttonFill + ' ' + styledAuth.buttonMedium}
-						onClick={signupHandler}
+						type="submit"
+						disabled={isSubmitting}
 					>
 						Sign up
 					</button>
 				</form>
 				<div className={styledAuth.pageAdditional}>
-					<a
-						href="/auth/login"
-						rel="nofollow">
+					<Link href="/auth/login">
 						Already have an account? Login.
-					</a>
+					</Link>
 				</div>
 			</div>
 			<Toast ref={toastRef} position="top-right"/>

@@ -4,152 +4,71 @@ import styledGlobal from "@/styles/pages/global.module.css";
 import {Card} from "@/components/ui/Card";
 import {useEffect, useState} from "react";
 import {SkeletonCard} from "@/components/ui/Skeleton";
-import {formatDate} from "@/lib/helper.js";
-import * as PropTypes from "prop-types";
 import {LoadMore} from "@/components/ui/LoadMore.jsx";
+import {useColumns} from "@/lib/useColumns.js";
+import {fetchRawg} from "@/lib/rawg.js";
 
-const CardGrid = ({url}) => {
+const Grid = ({query, showLoadMore}) => {
 
-    const [cards, setCards] = useState([])
-    const [pageNumber, setPageNumber] = useState(1);
+	const [cards, setCards] = useState([])
+	const [page, setPage] = useState(1)
+	const [attempt, setAttempt] = useState(0)
+	const [hasNext, setHasNext] = useState(false)
+	const [state, setState] = useState('loading')
+	const columns = useColumns(cards)
 
-    const getGames = async () => {
-        try {
-            const res = await fetch(url + `&page=${pageNumber}`);
-            const data = await res.json();
-            const newGames = data.results;
+	useEffect(() => {
+		let ignore = false
+		setState('loading')
 
-            setCards(prevState => {
-                const uniqueGameIds = new Set(prevState.map(game => game.id));
-                const filteredGames = newGames.filter(game => !uniqueGameIds.has(game.id));
-                return [...prevState, ...filteredGames];
-            });
+		fetchRawg('games', `${query ? `${query}&` : ''}page=${page}`)
+			.then((data) => {
+				if (ignore) {
+					return
+				}
+				setCards((previous) => {
+					const ids = new Set(previous.map((game) => game.id))
+					return [...previous, ...data.results.filter((game) => !ids.has(game.id))]
+				})
+				setHasNext(Boolean(data.next))
+				setState('ready')
+			})
+			.catch((error) => {
+				if (!ignore) {
+					console.error(error)
+					setState('error')
+				}
+			})
 
-        } catch (error) {
-            console.error('Error fetching games:', error);
-            await getGames()
-        }
-    };
+		return () => {
+			ignore = true
+		}
+	}, [query, page, attempt])
 
-
-    useEffect(() => {
-        getGames().then(r => console.log("Games Fetched"));
-    }, [pageNumber]);
-
-
-    return (
-        <>
-            <div className={styledGlobal.gamesGrid}>
-                <div className={styledGlobal.gamesColumn}>
-                    {
-                        cards.length !== 0 ?
-                            <>
-                                {
-                                    cards.map((card, index) => {
-                                        return index % 4 === 0 ? (
-                                            <Card
-                                                id={card.id}
-                                                slug={card.slug}
-                                                key={index}
-                                                gameName={card.name}
-                                                genres={card.genres}
-                                                likes={card.ratings_count}
-                                                image={card.background_image}
-                                                platforms={card.parent_platforms}
-                                                releaseDate={formatDate(card.released) || '-'}
-                                                rat={card.rating}
-                                                ratTop={card.rating_top}
-                                            />
-                                        ) : null;
-                                    })
-                                }
-                            </> : <SkeletonCard/>
-                    }
-                </div>
-                <div className={styledGlobal.gamesColumn}>
-                    {
-                        cards.length !== 0 ?
-                            <>
-                                {
-                                    cards.map((card, index) => {
-                                        return index % 4 === 1 ? (
-                                            <Card
-                                                id={card.id}
-                                                slug={card.slug}
-                                                key={index}
-                                                gameName={card.name}
-                                                genres={card.genres}
-                                                likes={card.ratings_count}
-                                                image={card.background_image}
-                                                platforms={card.parent_platforms}
-                                                releaseDate={formatDate(card.released) || '-'}
-                                                rat={card.rating}
-                                                ratTop={card.rating_top}
-                                            />
-                                        ) : null;
-
-                                    })
-                                }
-                            </> : <SkeletonCard/>
-                    }
-                </div>
-                <div className={styledGlobal.gamesColumn}>
-                    {
-                        cards.length !== 0 ?
-                            <>
-                                {
-                                    cards.map((card, index) => {
-                                        return index % 4 === 2 ? (
-                                            <Card
-                                                id={card.id}
-                                                slug={card.slug}
-                                                key={index}
-                                                gameName={card.name}
-                                                genres={card.genres}
-                                                likes={card.ratings_count}
-                                                image={card.background_image}
-                                                platforms={card.parent_platforms}
-                                                releaseDate={formatDate(card.released) || '-'}
-                                                rat={card.rating}
-                                                ratTop={card.rating_top}
-                                            />
-                                        ) : null;
-
-                                    })
-                                }
-                            </> : <SkeletonCard/>
-                    }
-                </div>
-                <div className={styledGlobal.gamesColumn}>
-                    {
-                        cards.length !== 0 ?
-                            <>
-                                {
-                                    cards.map((card, index) => {
-                                        return index % 4 === 3 ? (
-                                            <Card
-                                                id={card.id}
-                                                slug={card.slug}
-                                                key={index}
-                                                gameName={card.name}
-                                                genres={card.genres}
-                                                likes={card.ratings_count}
-                                                image={card.background_image}
-                                                platforms={card.parent_platforms}
-                                                releaseDate={formatDate(card.released) || '-'}
-                                                rat={card.rating}
-                                                ratTop={card.rating_top}
-                                            />
-                                        ) : null;
-
-                                    })
-                                }
-                            </> : <SkeletonCard/>
-                    }
-                </div>
-            </div>
-            <LoadMore onClick={() => setPageNumber(prevState => prevState + 1)}/>
-        </>
-    )
+	return (
+		<>
+			<div className={styledGlobal.gamesGrid}>
+				{columns.map((games, column) => (
+					<div key={column} className={styledGlobal.gamesColumn}>
+						{cards.length === 0 && state === 'loading' && <SkeletonCard/>}
+						{games.map((game) => (
+							<Card key={game.id} game={game}/>
+						))}
+					</div>
+				))}
+			</div>
+			{state === 'ready' && cards.length === 0 && <p>No games found.</p>}
+			{state === 'error' && <p>Could not load games.</p>}
+			{state === 'error' && <LoadMore label="Try Again" onClick={() => setAttempt((n) => n + 1)}/>}
+			{state !== 'error' && showLoadMore && hasNext &&
+				<LoadMore disabled={state === 'loading'} onClick={() => setPage((n) => n + 1)}/>}
+		</>
+	)
 }
+
+// The key restarts the grid from page 1 when the query changes.
+const CardGrid = ({query = '', showLoadMore = true}) => (
+	<Grid key={query} query={query} showLoadMore={showLoadMore}/>
+)
+
 export default CardGrid

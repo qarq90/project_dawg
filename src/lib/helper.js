@@ -1,17 +1,10 @@
-export const emailRegex = /^[\w-]+(\.[\w-]+)*@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*(\.[a-zA-Z]{2,})$/
+export const emailRegex = /^[^\s@]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/
 
 export const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-const now = new Date();
-
-export const showCustomToast = (severity, summary, detail, content, toastRef, life) => {
-	const options = {
-		severity: severity, summary: summary, detail: detail, content: content
-	}
-
-	options.life = life
-
-	toastRef.current.show(options)
+// severity: "success" | "info" | "warn" | "error"
+export const showCustomToast = (severity, message, toastRef, life = 2000) => {
+	toastRef.current?.show({severity, content: message, life})
 }
 
 export function splitTextIntoSentences(text, maxCharacters = 20) {
@@ -46,70 +39,64 @@ export function splitTextIntoSentences(text, maxCharacters = 20) {
 	return sentences;
 }
 
-export function removeSpecialCharacters(inputString) {
+const entities = {'&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' '};
 
-	if (typeof inputString !== 'string') {
+// Strips HTML and shortens long text at the end of a sentence.
+export function toPlainExcerpt(text, maxLength = 150) {
+	if (typeof text !== 'string') {
 		return '';
 	}
 
-	const withoutTags = inputString.replace(/<\/?[^>]+(>|$)/g, '');
+	const plain = text
+		.replace(/<[^>]*>/g, ' ')
+		.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (entity) => entities[entity])
+		.replace(/\s+/g, ' ')
+		.trim();
 
-	const cleanedString = withoutTags.replace(/[^\w\s.]/gi, '');
-
-	const maxLength = 150;
-
-	if (cleanedString.length <= maxLength) {
-		return cleanedString;
+	if (plain.length <= maxLength) {
+		return plain;
 	}
 
-	let truncatedText = cleanedString.substring(0, maxLength);
-	const sentenceEndIndex = truncatedText.lastIndexOf('.');
-
-	if (sentenceEndIndex !== -1 && sentenceEndIndex >= maxLength - 1) {
-
-		truncatedText = truncatedText.substring(0, sentenceEndIndex + 1);
-
-	} else {
-		const nextSentenceBreak = cleanedString.indexOf('.', maxLength);
-
-		if (nextSentenceBreak !== -1) {
-			truncatedText = cleanedString.substring(0, nextSentenceBreak + 1);
-		} else {
-			truncatedText = cleanedString.substring(0, maxLength);
-		}
-
-	}
-
-	return truncatedText.trim();
+	const sentenceEnd = plain.indexOf('.', maxLength);
+	return sentenceEnd === -1 ? plain.slice(0, maxLength).trim() + '...' : plain.slice(0, sentenceEnd + 1);
 }
 
 export function formatDate(inputDate) {
-	const date = new Date(inputDate);
-	const options = {month: 'short', day: '2-digit', year: 'numeric'};
-	return date.toLocaleDateString('en-US', options);
+	if (!inputDate) {
+		return '-';
+	}
+	// RAWG dates are plain days, so format in UTC to avoid shifting them.
+	return new Date(inputDate).toLocaleDateString('en-US', {
+		month: 'short', day: '2-digit', year: 'numeric', timeZone: 'UTC'
+	});
 }
 
-export const getDates = () => {
-	const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
-	const date = now.toISOString().split('T')[0];
-	const lastMonthDate = lastMonth.toISOString().split('T')[0];
-	return `${lastMonthDate},${date}`
+export function formatNumber(number) {
+	return (number ?? 0).toLocaleString('en-US');
 }
 
-export const getMonthDates = (params) => {
-	const startMonth = new Date(now.getFullYear(), months.indexOf(params.month), 1);
-	const startDate = startMonth.toISOString().split('T')[0];
-	const endMonth = new Date(now.getFullYear(), months.indexOf(params.month), 30);
-	const endDate = endMonth.toISOString().split('T')[0];
-	return `${startDate},${endDate}`
-}
+export const capitalize = (text = '') => text.charAt(0).toUpperCase() + text.slice(1);
 
-export const currentYear = new Date().getFullYear();
-const currentMonth = String(new Date().getMonth() + 1).padStart(2, '0');
-const currentDay = String(new Date().getDate()).padStart(2, '0');
+export const initials = (name) => (name ?? '').slice(0, 2).toUpperCase();
 
-export const bestOfFrom = (currentYear - 1).toString() + '-' + currentMonth + '-' + currentDay;
-export const bestOfTo = (currentYear).toString() + '-' + currentMonth + '-' + currentDay;
+// Local calendar day as YYYY-MM-DD. toISOString() would use the UTC day.
+const toDay = (date) => [
+	date.getFullYear(),
+	String(date.getMonth() + 1).padStart(2, '0'),
+	String(date.getDate()).padStart(2, '0'),
+].join('-');
 
-export const lastYearFrom = (currentYear - 1).toString() + '-01-01';
-export const lastYearTo = (currentYear - 1).toString() + '-12-31';
+export const last30Days = (now = new Date()) =>
+	`${toDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30))},${toDay(now)}`;
+
+export const pastYearDates = (now = new Date()) =>
+	`${toDay(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()))},${toDay(now)}`;
+
+export const lastYearDates = (now = new Date()) =>
+	`${now.getFullYear() - 1}-01-01,${now.getFullYear() - 1}-12-31`;
+
+export const getMonthDates = (month, year) => {
+	const index = months.indexOf(month);
+	// Day 0 of the next month is the last day of this one.
+	return `${toDay(new Date(year, index, 1))},${toDay(new Date(year, index + 1, 0))}`;
+};

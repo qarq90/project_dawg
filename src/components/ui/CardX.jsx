@@ -2,12 +2,13 @@
 
 import s from "@/styles/ui/cardx.module.css"
 import Link from "next/link";
+import {formatNumber} from "@/lib/helper.js";
 
 export const CardX = (props) => {
 
 	const {
 		name,
-		slug,
+		href,
 		image,
 		count,
 		items,
@@ -15,13 +16,6 @@ export const CardX = (props) => {
 
 	const ellipsis = (str, n = 20) => {
 		return str.length > n ? str.substr(0, n - 1) + "..." : str
-	}
-
-	function formatNumber(number) {
-		let numberString = number.toString();
-		let parts = numberString.split(".");
-		parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-		return parts.join(".");
 	}
 
 	return (
@@ -33,7 +27,7 @@ export const CardX = (props) => {
 		>
 			<div className={s.cardTop}>
 				<div className={s.cardText}>
-					<Link href={`/game/${slug}`}>{name}</Link>
+					<Link href={href}>{name}</Link>
 				</div>
 			</div>
 			<div className={s.cardBottom}>
