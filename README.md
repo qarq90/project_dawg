@@ -1,6 +1,6 @@
 # Dawg: A Dynamic Gaming Hub
 
-Welcome to Dawg, your ultimate destination for everything gaming-related. Built with Next.js and [Neon](https://neon.tech) (serverless Postgres), Dawg offers a seamless experience for gamers of all levels.
+Dawg is a reverse engineering project of the [RAWG API](https://rawg.io/apidocs), the video game database behind [RAWG](https://rawg.io). Built with Next.js and [Neon](https://neon.tech) (serverless Postgres), Dawg offers a seamless experience for gamers of all levels.
 
 ## Features
 
