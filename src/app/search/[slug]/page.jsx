@@ -1,5 +1,6 @@
 'use client'
 
+import {use} from "react";
 import styledGlobal from "@/styles/pages/global.module.css"
 import CardGrid from "@/components/ui/CardGrid.jsx";
 
@@ -13,7 +14,8 @@ const decode = (text) => {
 
 export default function Search({params}) {
 
-	const search = decode(params.slug)
+	const {slug} = use(params)
+	const search = decode(slug)
 
 	return (
 		<div className={styledGlobal.container}>

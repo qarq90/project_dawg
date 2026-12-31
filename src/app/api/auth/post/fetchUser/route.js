@@ -6,7 +6,8 @@ import {SESSION_COOKIE} from '@/lib/session.js'
 export const POST = handler(async () => {
 	const user = await getCurrentUser()
 	if (!user) {
-		cookies().delete(SESSION_COOKIE)
+		const cookieStore = await cookies()
+		cookieStore.delete(SESSION_COOKIE)
 		return fail('Not logged in.', 401)
 	}
 	return ok('User found', publicUser(user))

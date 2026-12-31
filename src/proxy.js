@@ -3,7 +3,7 @@ import {SESSION_COOKIE} from '@/lib/session.js'
 
 // Quick redirect for visitors without a session cookie. The API routes do the
 // real check against the database.
-export function middleware(request) {
+export function proxy(request) {
 	if (!request.cookies.has(SESSION_COOKIE)) {
 		return NextResponse.redirect(new URL('/auth/login', request.url))
 	}

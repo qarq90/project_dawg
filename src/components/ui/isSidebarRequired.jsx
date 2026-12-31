@@ -19,9 +19,12 @@ const IsSidebarRequired = ({children}) => {
     // Only used on small screens, where the sidebar is a slide-out menu.
     const [isMenuOpen, setIsMenuOpen] = useState(false)
 
-    useEffect(() => {
+    // Close the menu after navigating.
+    const [menuPathname, setMenuPathname] = useState(pathname)
+    if (menuPathname !== pathname) {
+        setMenuPathname(pathname)
         setIsMenuOpen(false)
-    }, [pathname])
+    }
 
     // Load the logged in user once per visit, whichever page comes first.
     useEffect(() => {

@@ -1,6 +1,6 @@
 'use client'
 
-import {useState} from "react";
+import {use, useState} from "react";
 import styledDetails from "@/styles/pages/gameDetails.module.css";
 import {GenreIcon} from "../../../../public/icon/GenreIcon.jsx";
 import {ControllerIcon} from "../../../../public/icon/ControllerIcon.jsx";
@@ -26,8 +26,9 @@ import {capitalize, countPreviewParagraphs, formatDate, formatNumber, toParagrap
 
 export default function AboutGame({params}) {
 
+	const {slug} = use(params)
 	const [showAll, setShowAll] = useState(false)
-	const {game: gameDetails, failed} = useGame(params.slug)
+	const {game: gameDetails, failed} = useGame(slug)
 
 	if (failed) {
 		return <GameError/>
@@ -54,7 +55,7 @@ export default function AboutGame({params}) {
 					<SkeletonGridOne/>
 					<SkeletonGridTwelve/>
 				</div> :
-				<GameHeader game={gameDetails} slug={params.slug}>
+				<GameHeader game={gameDetails} slug={slug}>
 						<div className={styledDetails.gameDesc}>
 							{paragraphs.slice(0, showAll ? undefined : previewCount).map((paragraph, index) => (
 								<p key={index}>{paragraph}</p>

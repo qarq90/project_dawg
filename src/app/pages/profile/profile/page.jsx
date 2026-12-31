@@ -1,6 +1,6 @@
 'use client'
 
-import {useEffect, useRef, useState} from "react";
+import {useRef, useState} from "react";
 import styledGlobal from "@/styles/pages/global.module.css";
 import styledProfile from "@/styles/pages/profile.module.css";
 import {Toast} from "primereact/toast";
@@ -22,9 +22,11 @@ export default function ProfilePage() {
 	const [isSaving, setIsSaving] = useState(false);
 
 	// The user may still be loading when this page opens.
-	useEffect(() => {
+	const [loadedUsername, setLoadedUsername] = useState(userName);
+	if (loadedUsername !== userName) {
+		setLoadedUsername(userName);
 		setInputUsername(userName);
-	}, [userName]);
+	}
 
 	const editHandler = async (e) => {
 

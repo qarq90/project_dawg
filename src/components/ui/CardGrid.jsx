@@ -19,7 +19,6 @@ const Grid = ({query, showLoadMore, arrange}) => {
 
 	useEffect(() => {
 		let ignore = false
-		setState('loading')
 
 		fetchRawg('games', `${query ? `${query}&` : ''}page=${page}`)
 			.then((data) => {
@@ -46,6 +45,16 @@ const Grid = ({query, showLoadMore, arrange}) => {
 		}
 	}, [query, page, attempt, arrange])
 
+	function loadMore() {
+		setState('loading')
+		setPage((n) => n + 1)
+	}
+
+	function retry() {
+		setState('loading')
+		setAttempt((n) => n + 1)
+	}
+
 	return (
 		<>
 			<div className={styledGlobal.gamesGrid}>
@@ -60,9 +69,9 @@ const Grid = ({query, showLoadMore, arrange}) => {
 			</div>
 			{state === 'ready' && cards.length === 0 && <p>No games found.</p>}
 			{state === 'error' && <p>Could not load games.</p>}
-			{state === 'error' && <LoadMore label="Try Again" onClick={() => setAttempt((n) => n + 1)}/>}
+			{state === 'error' && <LoadMore label="Try Again" onClick={retry}/>}
 			{state !== 'error' && showLoadMore && hasNext &&
-				<LoadMore disabled={state === 'loading'} onClick={() => setPage((n) => n + 1)}/>}
+				<LoadMore disabled={state === 'loading'} onClick={loadMore}/>}
 		</>
 	)
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import {use} from "react";
 import s from "@/styles/pages/global.module.css"
 import Link from "next/link";
 import {notFound} from "next/navigation";
@@ -8,7 +9,7 @@ import {getMonthDates, months} from "@/lib/helper.js";
 
 export default function CalendarMonth({params}) {
 
-	const {month} = params
+	const {month} = use(params)
 	const year = new Date().getFullYear()
 
 	if (!months.includes(month)) {

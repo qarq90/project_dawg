@@ -1,5 +1,6 @@
 'use client'
 
+import {use} from "react";
 import styledDetails from "@/styles/pages/gameDetails.module.css";
 import {ControllerIcon} from "../../../../../public/icon/ControllerIcon.jsx";
 import {GameError, GameHeader} from "@/components/ui/GameHeader.jsx";
@@ -9,7 +10,8 @@ import {PCIcon} from "../../../../../public/icon/PCIcon.jsx";
 
 export default function Requirements({params}) {
 
-	const {game: gameDetails, failed} = useGame(params.slug)
+	const {slug} = use(params)
+	const {game: gameDetails, failed} = useGame(slug)
 
 	if (failed) {
 		return <GameError/>
@@ -27,7 +29,7 @@ export default function Requirements({params}) {
 	}
 
 	return (
-		<GameHeader game={gameDetails} slug={params.slug}>
+		<GameHeader game={gameDetails} slug={slug}>
 				<div className={styledDetails.gameDetails}>
 					<div className={styledDetails.gameDescription}>
 						<div>
