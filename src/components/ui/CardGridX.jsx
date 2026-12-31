@@ -11,34 +11,46 @@ import {fetchRawg} from "@/lib/rawg.js";
 const CardGridX = ({type}) => {
 
 	const [cards, setCards] = useState([])
+	const [page, setPage] = useState(1)
 	const [attempt, setAttempt] = useState(0)
-	const [failed, setFailed] = useState(false)
+	const [hasNext, setHasNext] = useState(false)
+	const [state, setState] = useState('loading')
 	const columns = useColumns(cards)
 
 	useEffect(() => {
 		let ignore = false
-		setFailed(false)
+		setState('loading')
 
-		fetchRawg(type)
-			.then((data) => !ignore && setCards(data.results))
+		fetchRawg(type, `page=${page}`)
+			.then((data) => {
+				if (ignore) {
+					return
+				}
+				setCards((previous) => {
+					const ids = new Set(previous.map((card) => card.id))
+					return [...previous, ...data.results.filter((card) => !ids.has(card.id))]
+				})
+				setHasNext(Boolean(data.next))
+				setState('ready')
+			})
 			.catch((error) => {
 				if (!ignore) {
 					console.error(error)
-					setFailed(true)
+					setState('error')
 				}
 			})
 
 		return () => {
 			ignore = true
 		}
-	}, [type, attempt])
+	}, [type, page, attempt])
 
 	return (
 		<>
 			<div className={styledGlobal.gamesGrid}>
 				{columns.map((columnCards, column) => (
 					<div key={column} className={styledGlobal.gamesColumn}>
-						{cards.length === 0 && !failed && <SkeletonCard/>}
+						{cards.length === 0 && state === 'loading' && <SkeletonCard/>}
 						{columnCards.map((card) => (
 							<CardX
 								key={card.id}
@@ -52,8 +64,10 @@ const CardGridX = ({type}) => {
 					</div>
 				))}
 			</div>
-			{failed && <p>Could not load {type}.</p>}
-			{failed && <LoadMore label="Try Again" onClick={() => setAttempt((n) => n + 1)}/>}
+			{state === 'error' && <p>Could not load {type}.</p>}
+			{state === 'error' && <LoadMore label="Try Again" onClick={() => setAttempt((n) => n + 1)}/>}
+			{state !== 'error' && hasNext &&
+				<LoadMore disabled={state === 'loading'} onClick={() => setPage((n) => n + 1)}/>}
 		</>
 	)
 }

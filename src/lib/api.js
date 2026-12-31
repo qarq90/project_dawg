@@ -1,5 +1,6 @@
 import {NextResponse} from 'next/server'
 import {getCurrentUser} from '@/lib/auth.js'
+import {MIN_PASSWORD_LENGTH} from '@/lib/helper.js'
 
 export const ok = (message, result = null) =>
 	NextResponse.json({message, status: true, result})
@@ -30,6 +31,12 @@ export const userHandler = (fn) => handler(async (body) => {
 	const user = await getCurrentUser()
 	return user ? fn(body, user) : fail('Please log in first.', 401)
 })
+
+// Returns an error message, or null when the new password is fine.
+export const passwordProblem = (password) =>
+	typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH || password.length > 200
+		? `Please enter a password of ${MIN_PASSWORD_LENGTH} to 200 characters.`
+		: null
 
 export const cleanText = (value, maxLength) => {
 	const text = typeof value === 'string' ? value.trim() : ''

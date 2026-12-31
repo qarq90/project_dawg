@@ -13,7 +13,11 @@ const useGameStore = create((set, get) => ({
 		}
 		set({slug, details: null, failed: false});
 		try {
-			const details = await fetchRawg(`games/${slug}`);
+			let details = await fetchRawg(`games/${slug}`);
+			// Old names of a game answer with {redirect: true, slug: 'new-name'}.
+			if (details.redirect) {
+				details = await fetchRawg(`games/${details.slug}`);
+			}
 			// Ignore the response if another game was opened meanwhile.
 			if (get().slug === slug) {
 				set({details});

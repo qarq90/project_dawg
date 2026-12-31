@@ -1,5 +1,6 @@
 'use client'
 
+import {useState} from "react";
 import styledDetails from "@/styles/pages/gameDetails.module.css";
 import {GenreIcon} from "../../../../public/icon/GenreIcon.jsx";
 import {ControllerIcon} from "../../../../public/icon/ControllerIcon.jsx";
@@ -21,17 +22,19 @@ import {
 	SkeletonTitle,
 	SkeletonTrailer
 } from "@/components/ui/Skeleton.jsx";
-import {capitalize, formatDate, formatNumber, splitTextIntoSentences} from "@/lib/helper.js";
+import {capitalize, countPreviewParagraphs, formatDate, formatNumber, toParagraphs} from "@/lib/helper.js";
 
 export default function AboutGame({params}) {
 
+	const [showAll, setShowAll] = useState(false)
 	const {game: gameDetails, failed} = useGame(params.slug)
 
 	if (failed) {
 		return <GameError/>
 	}
 
-	const gameDescription = splitTextIntoSentences(gameDetails?.description_raw ?? '')
+	const paragraphs = toParagraphs(gameDetails?.description_raw)
+	const previewCount = countPreviewParagraphs(paragraphs)
 
 	return (
 		<>
@@ -53,12 +56,14 @@ export default function AboutGame({params}) {
 				</div> :
 				<GameHeader game={gameDetails} slug={params.slug}>
 						<div className={styledDetails.gameDesc}>
-							<p>{gameDescription.slice(0, 4).join('')}</p>
-						</div>
-						<div className={styledDetails.gameDesc}>
-							{gameDescription.slice(4, 7).map((sentence, index) => (
-								<p key={index}>{sentence}</p>
+							{paragraphs.slice(0, showAll ? undefined : previewCount).map((paragraph, index) => (
+								<p key={index}>{paragraph}</p>
 							))}
+							{paragraphs.length > previewCount &&
+								<button aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+									{showAll ? 'Read less' : 'Read more'}
+								</button>
+							}
 						</div>
 						<div className={styledDetails.gameDetails}>
 							<div className={styledDetails.gameDescription}>

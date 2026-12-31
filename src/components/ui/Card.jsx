@@ -30,9 +30,8 @@ export const Card = ({game, list, onRemoved}) => {
 		genres,
 		parent_platforms: platforms,
 		background_image: image,
-		ratings_count: likes,
+		ratings_count: ratingsCount,
 		rating: rat,
-		rating_top: ratTop,
 	} = game
 
 	async function addTo(endpoint, listName) {
@@ -122,7 +121,6 @@ export const Card = ({game, list, onRemoved}) => {
 									<rect width="3" height="12" x="4.5" rx=".75" transform="rotate(-90 6 6)"></rect>
 								</g>
 							</svg>
-							{formatNumber(likes)}
 						</button>
 						<button style={{opacity: fullCard ? 1 : 0}} title="Add to wishlist" onClick={() => addTo("wishlist", "wishlist")}>
 							<svg className="SVGInline-svg game-card-button__icon-svg game-card-button__icon_20-svg"
@@ -172,7 +170,7 @@ export const Card = ({game, list, onRemoved}) => {
 						</div>
 						<div className={styledCard.hoveredCardItem}>
 							<div className={styledCard.hoveredCardItemTitle}>Rating:</div>
-							<div>{rat ? `${rat} / ${ratTop}` : '-'}</div>
+							<div>{rat ? `${rat} / 5 (${formatNumber(ratingsCount)} ratings)` : '-'}</div>
 						</div>
 					</div>
 				</div>

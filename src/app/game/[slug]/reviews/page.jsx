@@ -26,6 +26,10 @@ const Review = ({author, text}) => (
 	</div>
 )
 
+// RAWG doesn't moderate reviews. Spam accounts have no games in their library,
+// so only keep reviews by real players and those imported from Steam.
+const isGenuine = (review) => review.is_external || review.user?.games_count > 0
+
 export default function Reviews({params}) {
 
 	const toastRef = useRef()
@@ -47,7 +51,7 @@ export default function Reviews({params}) {
 		let ignore = false
 
 		fetchRawg(`games/${gameId}/reviews`)
-			.then((data) => !ignore && setRawgReviews(data.results.slice(0, 6)))
+			.then((data) => !ignore && setRawgReviews(data.results.filter(isGenuine).slice(0, 6)))
 			.catch((error) => console.error(error))
 
 		post(`/api/game/post/getReviews`, {game_id: gameId})

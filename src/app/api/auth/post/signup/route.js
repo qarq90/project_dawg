@@ -1,4 +1,4 @@
-import {cleanText, fail, handler, ok} from '@/lib/api.js'
+import {cleanText, fail, handler, ok, passwordProblem} from '@/lib/api.js'
 import {hashPassword} from '@/lib/auth.js'
 import {sql} from '@/lib/db.js'
 import {emailRegex} from '@/lib/helper.js'
@@ -13,8 +13,9 @@ export const POST = handler(async ({email_id, password, user_name}) => {
 	if (!userName) {
 		return fail('Please enter a username of up to 50 characters.')
 	}
-	if (typeof password !== 'string' || !password || password.length > 200) {
-		return fail('Please enter a password of up to 200 characters.')
+	const problem = passwordProblem(password)
+	if (problem) {
+		return fail(problem)
 	}
 
 	const created = await sql`

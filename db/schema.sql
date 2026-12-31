@@ -34,3 +34,12 @@ CREATE TABLE IF NOT EXISTS reviews (
 );
 
 CREATE INDEX IF NOT EXISTS reviews_game_id_idx ON reviews (game_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS login_attempts (
+    id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email        text NOT NULL,
+    ip           text NOT NULL,
+    attempted_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS login_attempts_ip_idx ON login_attempts (ip, email);

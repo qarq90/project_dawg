@@ -4,7 +4,7 @@ import {useEffect, useRef, useState} from "react";
 import styledGlobal from "@/styles/pages/global.module.css";
 import styledProfile from "@/styles/pages/profile.module.css";
 import {Toast} from "primereact/toast";
-import {initials, showCustomToast} from "@/lib/helper.js";
+import {initials, MIN_PASSWORD_LENGTH, showCustomToast} from "@/lib/helper.js";
 import ProfileNav from "@/components/ui/ProfileNav.jsx";
 import {post} from "@/lib/post.js";
 import {FaKey, FaMailBulk, FaUser} from "react-icons/fa";
@@ -18,6 +18,8 @@ export default function ProfilePage() {
 
 	const [inputUsername, setInputUsername] = useState(userName);
 	const [inputPassword, setInputPassword] = useState("");
+	const [currentPassword, setCurrentPassword] = useState("");
+	const [isSaving, setIsSaving] = useState(false);
 
 	// The user may still be loading when this page opens.
 	useEffect(() => {
@@ -33,14 +35,27 @@ export default function ProfilePage() {
 			return;
 		}
 
+		if (inputPassword && inputPassword.length < MIN_PASSWORD_LENGTH) {
+			showCustomToast("error", `Your new password needs at least ${MIN_PASSWORD_LENGTH} characters.`, toastRef);
+			return;
+		}
+		if (inputPassword && !currentPassword) {
+			showCustomToast("error", "Please enter your current password.", toastRef);
+			return;
+		}
+
+		setIsSaving(true);
 		const data = await post(`/api/pages/post/profile/update`, {
 			password: inputPassword,
+			current_password: currentPassword,
 			user_name: inputUsername,
 		});
+		setIsSaving(false);
 
 		if (data.status) {
 			setUser(data.result);
 			setInputPassword("");
+			setCurrentPassword("");
 		}
 		showCustomToast(data.status ? "success" : "error", data.message, toastRef);
 	};
@@ -79,6 +94,18 @@ export default function ProfilePage() {
 						placeholder="Leave empty to keep your current password"
 						onChange={(e) => setInputPassword(e.target.value)}
 					/>
+					{inputPassword &&
+						<>
+							<p className={styledProfile.formLabel}><FaKey/> Current Password</p>
+							<input
+								className={styledProfile.formInput}
+								value={currentPassword}
+								type="password"
+								autoComplete="current-password"
+								onChange={(e) => setCurrentPassword(e.target.value)}
+							/>
+						</>
+					}
 					<button
 						className={
 							styledProfile.button +
@@ -88,6 +115,7 @@ export default function ProfilePage() {
 							styledProfile.buttonMedium
 						}
 						type="submit"
+						disabled={isSaving}
 					>
 						Save Changes
 					</button>

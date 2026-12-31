@@ -8,7 +8,7 @@ export default function Popular() {
 	return (
 		<div className={styledGlobal.container}>
 			<h1>Popular last year</h1>
-			<CardGrid query={`dates=${lastYearDates()}&ordering=-rating,-metacritic`}/>
+			<CardGrid query={`dates=${lastYearDates()}&ordering=-added`}/>
 		</div>
 	)
 }

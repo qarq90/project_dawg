@@ -1,3 +1,5 @@
+export const MIN_PASSWORD_LENGTH = 8
+
 export const emailRegex = /^[^\s@]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/
 
 export const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -7,36 +9,22 @@ export const showCustomToast = (severity, message, toastRef, life = 2000) => {
 	toastRef.current?.show({severity, content: message, life})
 }
 
-export function splitTextIntoSentences(text, maxCharacters = 20) {
-	const sentences = [];
-	let startIndex = 0;
+// Splits a RAWG description into paragraphs. Some descriptions repeat the text
+// in Spanish under an "Español" line; that part is left out.
+export function toParagraphs(text) {
+	const paragraphs = (text ?? '')
+		.split(/\n+/)
+		.map((paragraph) => paragraph.replace(/^#+\s*/, '').trim())
+		.filter(Boolean);
+	const spanish = paragraphs.findIndex((paragraph) => /^español:?$/i.test(paragraph));
+	return spanish > 0 ? paragraphs.slice(0, spanish) : paragraphs;
+}
 
-	while (startIndex < text.length) {
-		let endOfSentence = -1;
-
-		for (let i = startIndex + maxCharacters; i < text.length; i++) {
-			if (text[i] === '.' || text[i] === '!') {
-				endOfSentence = i;
-				break;
-			}
-		}
-
-		if (endOfSentence === -1) {
-			break;
-		}
-
-		const sentence = text.substring(startIndex, endOfSentence + 1).trim();
-		sentences.push(sentence + " ");
-
-		startIndex = endOfSentence + 1;
-	}
-
-	if (startIndex < text.length) {
-		const remainingSentence = text.substring(startIndex).trim();
-		sentences.push(remainingSentence);
-	}
-
-	return sentences;
+// How many paragraphs to show before "Read more".
+export function countPreviewParagraphs(paragraphs, minLength = 500) {
+	let length = 0;
+	const last = paragraphs.findIndex((paragraph) => (length += paragraph.length) >= minLength);
+	return last === -1 ? paragraphs.length : last + 1;
 }
 
 const entities = {'&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' '};
@@ -57,8 +45,9 @@ export function toPlainExcerpt(text, maxLength = 150) {
 		return plain;
 	}
 
-	const sentenceEnd = plain.indexOf('.', maxLength);
-	return sentenceEnd === -1 ? plain.slice(0, maxLength).trim() + '...' : plain.slice(0, sentenceEnd + 1);
+	// A full stop only ends a sentence when a space or the end follows ("2.5").
+	const sentenceEnd = plain.slice(maxLength).search(/[.!?](\s|$)/);
+	return sentenceEnd === -1 ? plain.slice(0, maxLength).trim() + '...' : plain.slice(0, maxLength + sentenceEnd + 1);
 }
 
 export function formatDate(inputDate) {
@@ -86,8 +75,8 @@ const toDay = (date) => [
 	String(date.getDate()).padStart(2, '0'),
 ].join('-');
 
-export const last30Days = (now = new Date()) =>
-	`${toDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30))},${toDay(now)}`;
+export const lastDays = (days, now = new Date()) =>
+	`${toDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - days))},${toDay(now)}`;
 
 export const pastYearDates = (now = new Date()) =>
 	`${toDay(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate()))},${toDay(now)}`;

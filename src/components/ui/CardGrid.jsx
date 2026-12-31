@@ -8,7 +8,7 @@ import {LoadMore} from "@/components/ui/LoadMore.jsx";
 import {useColumns} from "@/lib/useColumns.js";
 import {fetchRawg} from "@/lib/rawg.js";
 
-const Grid = ({query, showLoadMore}) => {
+const Grid = ({query, showLoadMore, arrange}) => {
 
 	const [cards, setCards] = useState([])
 	const [page, setPage] = useState(1)
@@ -26,9 +26,10 @@ const Grid = ({query, showLoadMore}) => {
 				if (ignore) {
 					return
 				}
+				const games = arrange ? arrange(data.results) : data.results
 				setCards((previous) => {
 					const ids = new Set(previous.map((game) => game.id))
-					return [...previous, ...data.results.filter((game) => !ids.has(game.id))]
+					return [...previous, ...games.filter((game) => !ids.has(game.id))]
 				})
 				setHasNext(Boolean(data.next))
 				setState('ready')
@@ -43,7 +44,7 @@ const Grid = ({query, showLoadMore}) => {
 		return () => {
 			ignore = true
 		}
-	}, [query, page, attempt])
+	}, [query, page, attempt, arrange])
 
 	return (
 		<>
@@ -66,9 +67,11 @@ const Grid = ({query, showLoadMore}) => {
 	)
 }
 
+// `arrange` can filter and sort each page of games. Define it outside the
+// component, because a new function reloads the grid.
 // The key restarts the grid from page 1 when the query changes.
-const CardGrid = ({query = '', showLoadMore = true}) => (
-	<Grid key={query} query={query} showLoadMore={showLoadMore}/>
+const CardGrid = ({query = '', showLoadMore = true, arrange}) => (
+	<Grid key={query} query={query} showLoadMore={showLoadMore} arrange={arrange}/>
 )
 
 export default CardGrid

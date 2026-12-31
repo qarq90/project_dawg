@@ -3,7 +3,7 @@
 import styledAuth from '@/styles/auth/auth.module.css'
 import Link from "next/link"
 import {useRouter} from "next/navigation"
-import {emailRegex, showCustomToast} from "@/lib/helper.js"
+import {emailRegex, MIN_PASSWORD_LENGTH, showCustomToast} from "@/lib/helper.js"
 import {useRef, useState} from "react"
 import {Toast} from "primereact/toast"
 import {post} from "@/lib/post.js"
@@ -30,6 +30,11 @@ const Page = () => {
 
 		if (!emailRegex.test(email)) {
 			showCustomToast("error", "Valid email address format is yourname@example.com.", toastRef)
+			return
+		}
+
+		if (password.length < MIN_PASSWORD_LENGTH) {
+			showCustomToast("error", `Your password needs at least ${MIN_PASSWORD_LENGTH} characters.`, toastRef)
 			return
 		}
 
@@ -78,7 +83,8 @@ const Page = () => {
 						<input
 							className={styledAuth.inputField}
 							type="password"
-							placeholder="Create a Password"
+							autoComplete="new-password"
+							placeholder={`Create a Password (${MIN_PASSWORD_LENGTH}+ characters)`}
 							name="password"
 							onChange={(e) => setPassword(e.target.value)}
 							value={password}/>

@@ -49,6 +49,25 @@
     line-height: 1.5rem;
 }
 
+.gameDesc > p + p {
+    margin-top: 1rem;
+}
+
+.gameDesc > button {
+    margin-top: 1rem;
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 5px;
+    background: #333;
+    color: var(--main-color);
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.gameDesc > button:hover {
+    background: var(--comp-bg-c);
+}
+
 .attributeValue {
     margin-top: 1rem;
     display: flex;
