@@ -1,6 +1,6 @@
 'use client'
 
-import {useEffect, useState} from "react";
+import {use, useEffect, useState} from "react";
 import {notFound} from "next/navigation";
 import styledGlobal from "@/styles/pages/global.module.css"
 import CardGrid from "@/components/ui/CardGrid.jsx";
@@ -11,7 +11,7 @@ const types = ['creators', 'developers', 'genres', 'platforms', 'publishers', 's
 // Games for one genre, store, developer, etc.
 export default function BrowseGames({params}) {
 
-	const {type, id} = params
+	const {type, id} = use(params)
 	const isValid = types.includes(type) && /^\d+$/.test(id)
 
 	const [name, setName] = useState('')

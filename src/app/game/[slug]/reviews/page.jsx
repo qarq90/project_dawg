@@ -2,7 +2,7 @@
 
 import styledDetails from "@/styles/pages/gameDetails.module.css";
 import {UserIcon} from "../../../../../public/icon/UserIcon.jsx";
-import {useEffect, useRef, useState} from "react";
+import {use, useEffect, useRef, useState} from "react";
 import {ReviewIcon} from "../../../../../public/icon/ReviewIcon.jsx";
 import {capitalize, formatNumber, initials, showCustomToast, toPlainExcerpt} from "@/lib/helper.js";
 import {CalendarIcon} from "../../../../../public/icon/CalendarIcon.jsx";
@@ -32,9 +32,10 @@ const isGenuine = (review) => review.is_external || review.user?.games_count > 0
 
 export default function Reviews({params}) {
 
+	const {slug} = use(params)
 	const toastRef = useRef()
 
-	const {game: gameDetails, failed} = useGame(params.slug)
+	const {game: gameDetails, failed} = useGame(slug)
 	const {userEmail} = useUserStore()
 
 	const [inputReview, setInputReview] = useState("")
@@ -91,7 +92,7 @@ export default function Reviews({params}) {
 
 	return (
 		<>
-			<GameHeader game={gameDetails} slug={params.slug}>
+			<GameHeader game={gameDetails} slug={slug}>
 				<div className={styledDetails.gameDetails}>
 					<div className={styledDetails.gameDescription}>
 						<div>

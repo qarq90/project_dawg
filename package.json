@@ -7,20 +7,20 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "db:setup": "node --env-file=.env scripts/db-setup.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
-    "next": "^14.2.35",
-    "primereact": "^10.6.3",
-    "react": "^18",
-    "react-dom": "^18",
+    "next": "^16.5.3",
+    "primereact": "^10.9.9",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-icons": "^5.2.1",
-    "zustand": "^4.5.2"
+    "zustand": "^4.5.7"
   },
   "devDependencies": {
-    "eslint": "^8",
-    "eslint-config-next": "^14.2.35"
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3"
   }
 }

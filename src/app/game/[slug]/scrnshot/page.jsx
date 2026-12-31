@@ -1,7 +1,7 @@
 'use client'
 
 import styledDetails from "@/styles/pages/gameDetails.module.css";
-import {useEffect, useState} from "react";
+import {use, useEffect, useState} from "react";
 import {imageCaptions} from "@/lib/gameObj.js";
 import {GameError, GameHeader} from "@/components/ui/GameHeader.jsx";
 import {useGame} from "@/userStore/gameStore.js";
@@ -10,7 +10,8 @@ import {SkeletonBanner, SkeletonGameNav, SkeletonGridImage, SkeletonTitle} from 
 
 export default function ScreenShot({params}) {
 
-	const {game: gameDetails, failed} = useGame(params.slug)
+	const {slug} = use(params)
+	const {game: gameDetails, failed} = useGame(slug)
 	const [screenshots, setScreenshots] = useState(null)
 	const gameId = gameDetails?.id
 
@@ -47,7 +48,7 @@ export default function ScreenShot({params}) {
 					<SkeletonBanner/>
 					<SkeletonGridImage />
 				</div> :
-				<GameHeader game={gameDetails} slug={params.slug}>
+				<GameHeader game={gameDetails} slug={slug}>
 						<div className={styledDetails.gameDescription}>
 							<div className={styledDetails.screenshotContainer}>
 								{

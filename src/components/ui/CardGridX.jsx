@@ -19,7 +19,6 @@ const CardGridX = ({type}) => {
 
 	useEffect(() => {
 		let ignore = false
-		setState('loading')
 
 		fetchRawg(type, `page=${page}`)
 			.then((data) => {
@@ -45,6 +44,16 @@ const CardGridX = ({type}) => {
 		}
 	}, [type, page, attempt])
 
+	function loadMore() {
+		setState('loading')
+		setPage((n) => n + 1)
+	}
+
+	function retry() {
+		setState('loading')
+		setAttempt((n) => n + 1)
+	}
+
 	return (
 		<>
 			<div className={styledGlobal.gamesGrid}>
@@ -65,9 +74,9 @@ const CardGridX = ({type}) => {
 				))}
 			</div>
 			{state === 'error' && <p>Could not load {type}.</p>}
-			{state === 'error' && <LoadMore label="Try Again" onClick={() => setAttempt((n) => n + 1)}/>}
+			{state === 'error' && <LoadMore label="Try Again" onClick={retry}/>}
 			{state !== 'error' && hasNext &&
-				<LoadMore disabled={state === 'loading'} onClick={() => setPage((n) => n + 1)}/>}
+				<LoadMore disabled={state === 'loading'} onClick={loadMore}/>}
 		</>
 	)
 }

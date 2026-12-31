@@ -31,7 +31,8 @@ export async function createSession(userId) {
 		VALUES (${hashToken(token)}, ${userId}, ${expires.toISOString()})
 	`
 
-	cookies().set(SESSION_COOKIE, token, {
+	const cookieStore = await cookies()
+	cookieStore.set(SESSION_COOKIE, token, {
 		httpOnly: true,
 		sameSite: 'lax',
 		secure: process.env.NODE_ENV === 'production',
@@ -41,8 +42,9 @@ export async function createSession(userId) {
 }
 
 export async function destroySession() {
-	const token = cookies().get(SESSION_COOKIE)?.value
-	cookies().delete(SESSION_COOKIE)
+	const cookieStore = await cookies()
+	const token = cookieStore.get(SESSION_COOKIE)?.value
+	cookieStore.delete(SESSION_COOKIE)
 	if (token) {
 		await sql`DELETE FROM sessions WHERE token_hash = ${hashToken(token)}`
 	}
@@ -50,12 +52,14 @@ export async function destroySession() {
 
 // After a password change, sign out every other device.
 export async function destroyOtherSessions(userId) {
-	const token = cookies().get(SESSION_COOKIE)?.value ?? ''
+	const cookieStore = await cookies()
+	const token = cookieStore.get(SESSION_COOKIE)?.value ?? ''
 	await sql`DELETE FROM sessions WHERE user_id = ${userId} AND token_hash <> ${hashToken(token)}`
 }
 
 export async function getCurrentUser() {
-	const token = cookies().get(SESSION_COOKIE)?.value
+	const cookieStore = await cookies()
+	const token = cookieStore.get(SESSION_COOKIE)?.value
 	if (!token) {
 		return null
 	}
